@@ -28,6 +28,10 @@
   let bildmodus = 1;                          // 0 nur Text, 1 Text und Bilder, 2 nur Bilder mit Titel
   try { const b = localStorage.getItem('obo-bildmodus'); if (b !== null) bildmodus = +b || 0; } catch (e) {}
 
+  /* In welchem Akt, in welcher Station liegt Kapitel nr? Die Datei nennt je Akt „von“ und „bis“. */
+  const bereich = (liste, nr) => (liste || []).findIndex(a => nr >= a.von && nr <= a.bis);
+  const BEREICHE = [['akte', 'akt'], ['stationen', 'station']];
+
   /* Abriss lesen */
   function karteAus(zeile) {
     const roh = OBO.ohneBilder(zeile).slice(2).trim(), ms = roh.startsWith('◆'), rest = roh.replace(/^◆\s*/, '');
@@ -64,6 +68,7 @@
     kap.forEach(k => {
       const info = (D.kapitel || {})[k.nr] || {};
       k.seiten = info.seiten ?? 8; k.spannung = info.spannung ?? 5;
+      k.akt = bereich(D.akte, k.nr); k.station = bereich(D.stationen, k.nr);
       k.karten.forEach(c => {
         c.id = 'c' + n++;
         const p = plain(c.text);
@@ -119,7 +124,11 @@
   const zeile = x => x.karten ? zeileKapitel(x) : zeileKarte(x);
   function geaendert(ganz = true) {
     const D = OBO.daten, marke = {};
-    D.kurz = {}; D.korrektur = {}; D.korrekturText = {}; D.kapitel = D.kapitel || {};
+    D.kurz = {}; D.korrektur = {}; D.korrekturText = {}; D.kapitel = {};
+    if (kap.length) BEREICHE.forEach(([liste, feld]) => (D[liste] || []).forEach((a, i) => {
+      const nrn = kap.filter(k => k[feld] === i).map(k => k.nr);
+      a.von = nrn.length ? Math.min(...nrn) : 0; a.bis = nrn.length ? Math.max(...nrn) : -1;
+    }));
     kap.forEach(k => {
       D.kapitel[k.nr] = { seiten: k.seiten, spannung: k.spannung };
       k.karten.forEach(c => {
@@ -140,7 +149,7 @@
 
   /* Lage auf der Achse. Die Achse folgt den Kapitelspalten darunter: jedes Kapitel ist oben so breit
      wie seine Spalte, innerhalb des Kapitels zählen die Seiten. Prozente bleiben Anteile am Buch. */
-  const SCHMAL = 214, BREIT = 352, STUFEN = [.5, .67, .8, 1, 1.25, 1.5];
+  const SCHMAL = 214, BREIT = 352, NEUKAP = 54, STUFEN = [.5, .67, .8, 1, 1.25, 1.5];
   let zoom = 1, passt = false;                 // passt: „Einpassen“ ist gewählt und folgt der Fensterbreite
   try { const z = localStorage.getItem('obo-zoom'); if (z === 'fit') passt = true; else if (+z > 0) zoom = +z; } catch (e) {}
   const breite = (k, ki) => istBreit(k, ki) ? Math.max(BREIT, SCHMAL * zoom) : SCHMAL * zoom;   // sichtbare Pixel
@@ -148,7 +157,7 @@
   /* Zoom, bei dem alle Kapitel nebeneinander ins Fenster passen */
   function passZoom() {
     const frei = board.clientWidth - parseFloat(getComputedStyle(root).getPropertyValue('--gutter')) - 20;
-    return Math.max(.2, Math.floor(frei / Math.max(1, kap.length)) / SCHMAL);
+    return Math.max(.2, Math.floor(frei / (Math.max(1, kap.length) + NEUKAP / SCHMAL)) / SCHMAL);   // samt dem Knopf „Kapitel hinzufügen“
   }
   function setzeZoom(z, einpassen = false) {
     const mitte = (board.scrollLeft + board.clientWidth / 2) / (board.scrollWidth || 1);
@@ -266,9 +275,13 @@
         <label class="feld"><span>Geschätzte Seiten</span><input type="number" min="0" max="80" data-f="seiten" value="${+k.seiten || 0}"></label>
         <label class="feld"><span>Spannung 1 bis 10</span><input type="number" min="1" max="10" data-f="spannung" value="${+k.spannung || 1}"></label>
       </div>
+      <div class="zwei">` + BEREICHE.map(([liste, feld]) => `
+        <label class="feld"><span>${feld === 'akt' ? 'Akt' : 'Story Circle'}</span><select data-f="${feld}">${k[feld] < 0 ? '<option value="-1" selected>keiner</option>' : ''}` +
+          (OBO.daten[liste] || []).map((a, i) => `<option value="${i}" ${k[feld] === i ? 'selected' : ''}>${i + 1}${feld === 'akt' ? '.' : ''} ${esc(a.name)}</option>`).join('') + `</select></label>`).join('') + `
+      </div>
       ${bildFeld(k)}
       <div class="meta" data-meta="${ki}">${metaText(k, t)}</div>
-      <div class="knoepfe"><button class="haupt" data-zu>Fertig</button></div>
+      <div class="knoepfe"><button class="haupt" data-zu>Fertig</button><button data-kap-schub="-1" ${ki ? '' : 'disabled'} title="Kapitel eine Stelle nach vorn">← Früher</button><button data-kap-schub="1" ${ki < kap.length - 1 ? '' : 'disabled'} title="Kapitel eine Stelle nach hinten">Später →</button><button data-kap-danach>Neues Kapitel danach</button><button class="gefahr" data-kap-weg>Kapitel löschen</button></div>
       <p class="quer"><a href="#/drehbuch/${k.nr}">Kapitel ${k.nr} im Drehbuch lesen</a></p>
     </div>`;
   }
@@ -276,8 +289,8 @@
     const t = total();
     halter.innerHTML = '<div class="spalten">' + kap.map((k, ki) => {
       const kopfOffen = sel && sel.typ === 'kap' && sel.ki === ki;
-      return `<section class="kap" style="width:${breite(k, ki) / zoom}px;${aktFarbe(k.nr)}">
-        ${kopfOffen ? editorKapitel(k, ki, t) : `<div class="kap-kopf" data-kap="${ki}" tabindex="0" role="button" aria-label="Kapitel ${k.nr} bearbeiten">
+      return `<section class="kap" data-spalte="${ki}" style="width:${breite(k, ki) / zoom}px;${aktFarbe(k.nr)}">
+        ${kopfOffen ? editorKapitel(k, ki, t) : `<div class="kap-kopf" data-kap="${ki}" draggable="true" tabindex="0" role="button" aria-label="Kapitel ${k.nr} bearbeiten">
           <h2><span>${k.nr}</span>${esc(k.titel)}</h2>
           <div class="meta" data-meta="${ki}">${metaText(k, t)}</div>
           <p>${esc(plain(k.kurz))}</p>
@@ -293,7 +306,7 @@
           </article>`).join('') + `</div>
         <button class="neu" data-neu="${ki}">Baustein hinzufügen</button>
       </section>`;
-    }).join('') + '</div>';
+    }).join('') + '<button class="neukap" data-kap-neu aria-label="Kapitel hinzufügen" title="Kapitel hinzufügen"><b>+</b><span>Kapitel</span></button></div>';
     board.querySelectorAll('.ed-offen').forEach(el => { el.style.zoom = 1 / zoom; });   // der Editor bleibt in Lesegröße
     board.querySelectorAll('.ed-offen textarea').forEach(hoch);
     aktualisiere();
@@ -354,6 +367,91 @@
     kap[ki].karten.splice(Math.max(0, Math.min(i, kap[ki].karten.length)), 0, f.c);
     geaendert();
   }
+  /* Kapitel anlegen, verschieben, löschen. Die Nummern werden neu gezählt, Akte und Stationen ziehen mit,
+     und im Drehbuch wandert der Text des Kapitels unter seiner neuen Nummer mit. */
+  const DKOPF = /^## (\d+)\. (.*)$/;
+  const gross = t => t.trim().replace(/\.$/, '').toLocaleUpperCase('de');
+  function drehbuchTeile() {
+    const vor = [], teile = []; let t = null;
+    OBO.DOK.drehbuch.text.split('\n').forEach(l => {
+      const x = l.match(DKOPF);
+      if (x) teile.push(t = { nr: +x[1], titel: x[2], zeilen: [l] }); else (t ? t.zeilen : vor).push(l);
+    });
+    return { vor, teile };
+  }
+  /* Was nach dem letzten Kapitel hinter einer Trennlinie steht, gehört nicht zum Kapitel und bleibt am Ende. */
+  function loeseEnde() {
+    const l = kap[kap.length - 1]; if (!l) return;
+    const i = l.schluss.findIndex(x => x.trim() === '---');
+    if (i >= 0) { m.nach = [...l.schluss.slice(i), ...m.nach]; l.schluss = l.schluss.slice(0, i); }
+  }
+  function zaehleNeu(weg = []) {
+    const folge = kap.map((k, i) => ({ alt: k.frisch ? null : k.nr, nr: i + 1, titel: k.titel, neu: !!k.frisch }));
+    kap.forEach((k, i) => {
+      k.nr = i + 1; delete k.frisch; k.roh = zeileKapitel(k);
+      if (!k.schluss.length || k.schluss[k.schluss.length - 1].trim()) k.schluss.push('');
+    });
+    const { vor, teile } = drehbuchTeile(), benutzt = new Set(), aus = [...vor];
+    const sauber = z => { z = [...z]; while (z.length > 1 && !z[z.length - 1].trim()) z.pop(); return [...z, '']; };
+    folge.forEach(f => {
+      const t = f.alt !== null && teile.find(x => x.nr === f.alt && !benutzt.has(x));
+      if (t) { benutzt.add(t); aus.push(`## ${f.nr}. ${t.titel}`, ...sauber(t.zeilen).slice(1)); }
+      else if (f.neu) aus.push(`## ${f.nr}. ${gross(f.titel)}`, '');
+    });
+    teile.filter(t => !benutzt.has(t) && !weg.includes(t.nr)).forEach(t => aus.push(...sauber(t.zeilen)));   // Drehbuch-Kapitel ohne Gegenstück bleiben stehen
+    OBO.setze('drehbuch', aus.join('\n'));
+  }
+  function neuesKapitel(ki) {                   // hinter Kapitel ki
+    OBO.merken(); loeseEnde();
+    if (!/^## Abriss\s*$/.test(m.vor[m.vor.length - 1] || '')) m.vor.push('', '## Abriss');
+    if (!kap.length && !m.kopf.length) m.kopf = [''];
+    const nb = kap[ki] || kap[ki + 1] || {};
+    const k = { nr: 0, frisch: true, titel: 'Neues Kapitel', kurz: '', bilder: [], vor: [], karten: [], schluss: [''],
+      seiten: 8, spannung: nb.spannung ?? 5, akt: nb.akt ?? 0, station: nb.station ?? 0 };
+    kap.splice(ki + 1, 0, k); zaehleNeu();
+    sel = { typ: 'kap', ki: ki + 1 }; geaendert(); waehle(sel);
+    const t = board.querySelector('.ed-offen [data-f="titel"]'); if (t) { t.focus(); t.select(); }
+  }
+  function verschiebeKapitel(ki, nach) {
+    nach = Math.max(0, Math.min(kap.length - 1, nach));
+    if (nach === ki || !kap[ki]) return false;
+    OBO.merken(); loeseEnde();
+    const offen = sel && sel.typ === 'kap' ? kap[sel.ki] : null;
+    const k = kap.splice(ki, 1)[0]; kap.splice(nach, 0, k);
+    const l = kap[nach - 1], r = kap[nach + 1];
+    // Das Kapitel bleibt in seinem Akt, solange ein Nachbar dazugehört. Sonst gehört es zum Akt davor.
+    ['akt', 'station'].forEach(f => { if (!((l && l[f] === k[f]) || (r && r[f] === k[f]))) k[f] = (l || r || k)[f]; });
+    zaehleNeu();
+    if (offen) sel = { typ: 'kap', ki: kap.indexOf(offen) };
+    geaendert();
+    return true;
+  }
+  async function loescheKapitel(ki) {
+    const k = kap[ki], t = drehbuchTeile().teile.find(x => x.nr === k.nr);
+    const w = t ? OBO.ohneBilder(t.zeilen.slice(1).join(' ')).split(/\s+/).filter(x => /[A-Za-zÄÖÜäöüß0-9]/.test(x)).length : 0;
+    const mit = [];
+    if (k.karten.length) mit.push(k.karten.length === 1 ? 'ein Baustein' : k.karten.length + ' Bausteine');
+    if (w) mit.push(`der Text im Drehbuch (${w.toLocaleString('de')} ${w === 1 ? 'Wort' : 'Wörter'})`);
+    const ok = await OBO.frage({
+      titel: `Kapitel ${k.nr} „${k.titel}“ löschen?`,
+      text: (mit.length ? 'Gelöscht werden auch: ' + mit.join(' und ') + '. ' : '') + (ki < kap.length - 1 ? 'Die folgenden Kapitel rücken auf. ' : '') + '„Rückgängig“ holt alles zurück.',
+      ja: 'Kapitel löschen', gefahr: true });
+    if (!ok) return;
+    ki = kap.indexOf(k);
+    if (ki < 0) return OBO.melde('Die Datei wurde inzwischen neu geladen. Bitte noch einmal löschen.', 5000);
+    OBO.merken(); loeseEnde();
+    kap.splice(ki, 1); zaehleNeu([k.nr]);
+    sel = null; geaendert();
+    OBO.melde('Kapitel gelöscht. „Rückgängig“ holt es zurück.');
+  }
+  /* Neuer Titel in der Zeitleiste: die Überschrift im Drehbuch folgt, solange sie bisher gleich hieß. */
+  function benenneDrehbuch(nr, alt, neu) {
+    const z = OBO.DOK.drehbuch.text.split('\n');
+    const i = z.findIndex(l => { const x = l.match(DKOPF); return x && +x[1] === nr; });
+    if (i < 0 || z[i].match(DKOPF)[2].trim() !== gross(alt)) return;
+    z[i] = `## ${nr}. ${gross(neu)}`; OBO.setze('drehbuch', z.join('\n'));
+  }
+
   function gewicht(c, wert) {
     if (wert === '1') {                       // Detail: der Titel geht im Text auf
       if (c.titel.trim()) c.text = (c.titel.trim() + (SATZENDE.test(c.titel.trim()) ? ' ' : '. ') + c.text).trim();
@@ -381,6 +479,13 @@
       const c = Object.assign({}, f.c, { id: 'n' + Date.now().toString(36), titel: f.c.titel ? f.c.titel + ' (Kopie)' : '', nach: [], bilder: [...f.c.bilder], faedenEigen: [...f.c.faeden], marke: '' });
       c.roh = zeileKarte(c); f.k.karten.splice(f.i + 1, 0, c); sel = { typ: 'bau', id: c.id }; geaendert(); return waehle(sel);
     }
+    if (z('[data-kap-neu]')) return neuesKapitel(kap.length - 1);
+    if (z('[data-kap-danach]')) return neuesKapitel(sel.ki);
+    if ((el = z('[data-kap-schub]'))) {
+      if (verschiebeKapitel(sel.ki, sel.ki + +el.dataset.kapSchub)) { waehle(sel); const k2 = board.querySelector(`.ed-offen [data-kap-schub="${el.dataset.kapSchub}"]:not(:disabled)`) || board.querySelector('.ed-offen [data-kap-schub]:not(:disabled)'); if (k2) k2.focus({ preventScroll: true }); }
+      return;
+    }
+    if (z('[data-kap-weg]')) return void loescheKapitel(sel.ki);
     if (z('[data-bildplus]')) { const x = zielObjekt(sel); return void OBO.bild.hinzu().then(ids => haenge(x, ids)); }
     if ((el = z('[data-bildnr]'))) { const x = zielObjekt(sel); return OBO.bild.gross(x.bilder, +el.dataset.bildnr, ktx(x)); }
     if ((el = z('[data-bild-von]'))) { const c = finde(el.dataset.bildVon).c; return OBO.bild.gross(c.bilder, 0, ktx(c)); }
@@ -398,7 +503,12 @@
     if (sel.typ === 'kap') {
       const k = kap[sel.ki], f = t.dataset.f;
       if (f === 'seiten' || f === 'spannung') k[f] = Math.max(0, +t.value || 0);
-      else { k[f] = t.value.replace(/\n/g, ' '); k.roh = zeileKapitel(k); }
+      else if (f === 'akt' || f === 'station') {                  // Grenze verschieben: Akte bleiben am Stück und in ihrer Reihenfolge
+        const v = +t.value; k[f] = v;
+        if (v >= 0) kap.forEach((x, xi) => { if (x[f] >= 0 && ((xi < sel.ki && x[f] > v) || (xi > sel.ki && x[f] < v))) x[f] = v; });
+        ganz = true;
+      }
+      else { const alt = k[f]; k[f] = t.value.replace(/\n/g, ' '); k.roh = zeileKapitel(k); if (f === 'titel') benenneDrehbuch(k.nr, alt, k[f]); }
     } else {
       const f = finde(sel.id); if (!f) return;
       const c = f.c;
@@ -427,7 +537,15 @@
     const b = e.target.closest && e.target.closest('.bau, .kap-kopf');
     if (!b) return;
     if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); if (!offen) b.click(); return; }
-    if (!e.altKey || !b.classList.contains('bau')) return;
+    if (!e.altKey) return;
+    if (b.classList.contains('kap-kopf')) {                       // Alt + Pfeil links/rechts schiebt das Kapitel
+      if (offen || (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight')) return;
+      e.preventDefault();
+      const von = +b.dataset.kap, nach = von + (e.key === 'ArrowLeft' ? -1 : 1);
+      if (verschiebeKapitel(von, nach)) { const neu = board.querySelector(`.kap-kopf[data-kap="${nach}"]`); if (neu) { neu.focus(); neu.scrollIntoView({ block: 'nearest', inline: 'nearest' }); } }
+      return;
+    }
+    if (!b.classList.contains('bau')) return;
     const f = finde(b.dataset.id); let ki = f.ki, i = f.i;
     if (e.key === 'ArrowUp') i--; else if (e.key === 'ArrowDown') i += 2;
     else if (e.key === 'ArrowLeft') { ki--; i = Math.min(i, (kap[ki] || { karten: [] }).karten.length); }
@@ -441,7 +559,20 @@
 
   /* Ziehen */
   const ziel = document.createElement('div'); ziel.className = 'ziel';
+  let gezogenKap = null, kapZiel = null;      // Kapitel am Kopf ziehen
+  const zeigeKapZiel = (el, seite) => {
+    if (kapZiel && (kapZiel.el !== el || kapZiel.seite !== seite)) kapZiel.el.classList.remove('kz-l', 'kz-r');
+    kapZiel = el ? { el, seite } : null;
+    if (el) el.classList.add(seite < 0 ? 'kz-l' : 'kz-r');
+  };
   board.addEventListener('dragstart', e => {
+    const kopf = e.target.closest('.kap-kopf');
+    if (kopf && !e.target.closest('.bau')) {
+      if (kopf.classList.contains('ed-offen')) return void e.preventDefault();
+      gezogenKap = +kopf.dataset.kap; e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', 'Kapitel ' + kap[gezogenKap].nr);
+      const sp = kopf.closest('.kap'); setTimeout(() => sp.classList.add('zieht'), 0);
+      return;
+    }
     const b = e.target.closest('.bau'); if (!b || b.classList.contains('ed-offen')) return;
     gezogen = b.dataset.id; e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', gezogen);
     setTimeout(() => b.classList.add('zieht'), 0);
@@ -455,6 +586,12 @@
       const el = e.target.closest('.bau, .kap-kopf, .kap'); zeigeFall(el);
       if (el) { e.preventDefault(); e.dataTransfer.dropEffect = 'copy'; }
       return;
+    }
+    if (gezogenKap !== null) {
+      const sp = e.target.closest('.kap'); if (!sp) return;
+      e.preventDefault(); e.dataTransfer.dropEffect = 'move';
+      const r = sp.getBoundingClientRect();
+      return zeigeKapZiel(sp, e.clientX < r.left + r.width / 2 ? -1 : 1);
     }
     if (!gezogen) return;
     const kapEl = e.target.closest('.kap'); if (!kapEl) return;
@@ -476,6 +613,15 @@
       const k = frisch(spalte); if (k) neuerBaustein(kap.indexOf(k), k.karten.length, ids);
       return;
     }
+    if (gezogenKap !== null) {
+      e.preventDefault();
+      const von = gezogenKap, z = kapZiel; gezogenKap = null; zeigeKapZiel(null);
+      if (!z) return;
+      const stelle = +z.el.dataset.spalte + (z.seite > 0 ? 1 : 0), nach = stelle > von ? stelle - 1 : stelle;
+      if (verschiebeKapitel(von, nach)) { const neu = board.querySelector(`.kap-kopf[data-kap="${nach}"]`); if (neu) neu.classList.add('blitz'); }
+      else zeichnen();
+      return;
+    }
     if (!gezogen || !ziel.parentNode) return;
     e.preventDefault();
     const liste = ziel.parentNode, ki = +liste.dataset.liste;
@@ -485,7 +631,7 @@
     geaendert();
     const neu = board.querySelector(`.bau[data-id="${id}"]`); if (neu) neu.classList.add('blitz');
   });
-  board.addEventListener('dragend', () => { gezogen = null; ziel.remove(); board.querySelectorAll('.zieht').forEach(n => n.classList.remove('zieht')); });
+  board.addEventListener('dragend', () => { gezogen = null; gezogenKap = null; zeigeKapZiel(null); ziel.remove(); board.querySelectorAll('.zieht').forEach(n => n.classList.remove('zieht')); });
 
   root.addEventListener('paste', async e => {
     const dateien = [...(e.clipboardData ? e.clipboardData.files : [])].filter(OBO.bild.istBild);
