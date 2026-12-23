@@ -131,7 +131,7 @@ const OBO = (() => {
       const r = await fetch(`${c.api || 'https://api.github.com'}/repos/${c.besitzer}/${c.ablage}${pfad}`, Object.assign({ cache: 'no-store' }, opt, {
         headers: Object.assign({ Accept: 'application/vnd.github+json', Authorization: 'Bearer ' + (localStorage.getItem(MERK) || '') }, opt.headers),
       }));
-      if (r.status === 401) throw new Abgewiesen('Der Zugangsschlüssel ist ungültig oder abgelaufen.');
+      if (r.status === 401) throw new Abgewiesen('GitHub kennt diesen Schlüssel nicht. Er ist unvollständig kopiert, abgelaufen oder gelöscht.');
       if (r.status === 429 || (r.status === 403 && r.headers.get('retry-after'))) {
         const e = new Error('GitHub bremst gerade. Gleich geht es weiter.');
         e.warte = Math.min(120, +r.headers.get('retry-after') || 30);
@@ -139,7 +139,7 @@ const OBO = (() => {
       }
       if (r.status === 403 && r.headers.get('x-ratelimit-remaining') === '0') throw new Error('GitHub lässt gerade keine Anfragen mehr zu. In einer Stunde geht es wieder.');
       if (r.status === 404 && fehltErlaubt) return r;
-      if (r.status === 403 || r.status === 404) throw new Abgewiesen('Der Zugangsschlüssel passt nicht zu diesem Repository.');
+      if (r.status === 403 || r.status === 404) throw new Abgewiesen('Der Schlüssel ist gültig, darf aber nicht an dieses Repository. Beim Erzeugen muss das Repository ausgewählt und „Contents“ auf „Read and write“ gestellt sein.');
       return r;
     },
     sende(pfad, methode, koerper) {
@@ -230,7 +230,12 @@ const OBO = (() => {
     wartet = new Promise(fertig => {
       form.onsubmit = e => {
         e.preventDefault();
-        const wert = feld.value.trim(); if (!wert) return;
+        const wert = feld.value.replace(/\s+/g, ''); if (!wert) return;
+        // Ein GitHub-Schlüssel beginnt mit github_pat_ oder ghp_. Alles andere (etwa ein Passwort) gar nicht erst abschicken.
+        if (!lager.cfg.api && !/^(github_pat_|ghp_)[A-Za-z0-9_]{20,}$/.test(wert)) {
+          $('anmeldungFehler').textContent = 'Das ist kein GitHub-Zugangsschlüssel. Er beginnt mit github_pat_ und ist etwa 90 Zeichen lang. Dein GitHub-Passwort gilt hier nicht.';
+          feld.select(); return;
+        }
         localStorage.setItem(MERK, wert);
         form.hidden = true; feld.value = ''; wartet = null; fertig();
       };

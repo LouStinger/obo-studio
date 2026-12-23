@@ -38,6 +38,16 @@
     <input type="password" id="schluessel" name="password" autocomplete="current-password" spellcheck="false" autocapitalize="off" required>
     <p class="fehler" id="anmeldungFehler" role="alert"></p>
     <button>Anmelden</button>
+    <details class="hilfe">
+      <summary>Woher bekomme ich den Schlüssel?</summary>
+      <ol>
+        <li><a href="https://github.com/settings/personal-access-tokens/new?name=OBO-Studio&amp;contents=write" target="_blank" rel="noopener">Bei GitHub einen neuen Schlüssel anlegen</a> (fine-grained token).</li>
+        <li>„Repository access“: „Only select repositories“ wählen und das Repository mit den Inhalten ankreuzen.</li>
+        <li>„Permissions“, „Repository permissions“: „Contents“ auf „Read and write“ stellen.</li>
+        <li>„Generate token“ drücken und den Schlüssel kopieren. Er beginnt mit <b>github_pat_</b>. GitHub zeigt ihn nur dieses eine Mal.</li>
+        <li>Hier einfügen. Das GitHub-Passwort ist nicht der Schlüssel.</li>
+      </ol>
+    </details>
   </div>
 </form>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>

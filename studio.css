@@ -57,7 +57,7 @@ a { color: var(--accent); text-underline-offset: 2px; text-decoration-thickness:
 .hinweis[hidden] { display: none; }
 
 /* Anmeldung, nur in der Online-Fassung */
-.anmeldung { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; padding: 20px; background: var(--paper); }
+.anmeldung { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; padding: 20px; overflow: auto; background: var(--paper); }
 .anmeldung[hidden] { display: none; }
 .anmeldung .karte { width: min(100%, 25rem); padding: 26px 28px 24px; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; }
 .anmeldung h1 { margin: 0 0 10px; font: 700 20px/1.1 var(--display); letter-spacing: .04em; }
@@ -67,6 +67,11 @@ a { color: var(--accent); text-underline-offset: 2px; text-decoration-thickness:
 .anmeldung .fehler { min-height: 1.4em; margin: 8px 0 12px; color: var(--ms); font-weight: 600; }
 .anmeldung button { width: 100%; padding: 10px; background: var(--ink); color: var(--paper); border-color: var(--ink); font-weight: 600; }
 .anmeldung button:hover { background: #2A2C33; border-color: #2A2C33; }
+.anmeldung .hilfe { margin-top: 16px; font-size: 13.5px; color: var(--ink2); }
+.anmeldung .hilfe summary { cursor: pointer; font-weight: 600; color: var(--ink); }
+.anmeldung .hilfe ol { margin: 10px 0 0; padding-left: 1.3em; }
+.anmeldung .hilfe li { margin-bottom: 7px; line-height: 1.4; }
+.anmeldung .hilfe a { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
 .unsichtbar { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); border: 0; padding: 0; }
 main { flex: 1; min-height: 0; display: flex; flex-direction: column; }
 .quer { font-size: 12.5px; line-height: 1.7; }
