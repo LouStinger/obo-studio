@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<title>OBO-Studio</title>
+<link rel="stylesheet" href="studio.css">
+</head>
+<body>
+<header class="top">
+  <a class="marke" id="marke" href="#/zeitleiste">OBO-Studio</a>
+  <nav class="reiter" aria-label="Bereiche">
+    <a href="#/zeitleiste" data-reiter="zeitleiste">Zeitleiste</a>
+    <a href="#/grundregeln" data-reiter="grundregeln">Grundregeln</a>
+    <a href="#/drehbuch" data-reiter="drehbuch">Drehbuch</a>
+    <a href="#/bilder" data-reiter="bilder">Bilder</a>
+  </nav>
+  <div class="tools" id="tools"></div>
+  <button id="undo" title="Cmd+Z">Rückgängig</button>
+  <button id="abmelden" hidden>Abmelden</button>
+  <p class="status" id="status" role="status" aria-live="polite">Lädt …</p>
+</header>
+<div class="hinweis" id="konflikt" hidden>
+  <span id="konfliktText"></span>
+  <button id="konfliktLaden">Datei neu laden</button>
+  <button id="konfliktBehalten">Meine Fassung speichern</button>
+</div>
+<main id="seite"></main>
+<form class="anmeldung" id="anmeldung" hidden>
+  <div class="karte">
+    <h1>OBO-Studio</h1>
+    <p>Texte und Bilder liegen in einem privaten Ablageort. Mit deinem Zugangsschlüssel kommst du hinein. Er bleibt in diesem Browser gespeichert, bis du dich abmeldest.</p>
+    <input class="unsichtbar" type="text" name="username" autocomplete="username" value="OBO-Studio" tabindex="-1" aria-hidden="true" readonly>
+    <label for="schluessel">Zugangsschlüssel</label>
+    <input type="password" id="schluessel" name="password" autocomplete="current-password" spellcheck="false" autocapitalize="off" required>
+    <p class="fehler" id="anmeldungFehler" role="alert"></p>
+    <button>Anmelden</button>
+  </div>
+</form>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script src="kern.js"></script>
+<script src="bilder.js"></script>
+<script src="zeitachse.js"></script>
+<script src="text.js"></script>
+<script>OBO.start();</script>
+</body>
+</html>

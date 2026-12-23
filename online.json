@@ -1,0 +1,11 @@
+{
+ "besitzer": "LouStinger",
+ "ablage": "OBO",
+ "zweig": "main",
+ "pfade": {
+  "abriss": "OBO-Abriss.md",
+  "drehbuch": "OBO-Drehbuch.md",
+  "daten": "studio/daten.json",
+  "bilder": "studio/bilder.json"
+ }
+}
