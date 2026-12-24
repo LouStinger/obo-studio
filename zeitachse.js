@@ -122,6 +122,11 @@
   const zeileKarte = c => { const t = c.titel.trim(); return '- ' + ((c.ms && t ? '◆ ' : '') + (t ? `**${t}${SATZENDE.test(t) ? '' : '.'}** ` : '') + c.text.trim()).trim() + marken(c); };
   const zeileKapitel = k => { const t = k.titel.trim(); return (`**${k.nr}. ${t}${SATZENDE.test(t) ? '' : '.'}** ` + k.kurz.trim()).trim() + marken(k); };
   const zeile = x => x.karten ? zeileKapitel(x) : zeileKarte(x);
+  /* Beim Tippen wird der Text sofort gemerkt. Stränge, Kurztexte und die Zeitachse oben ziehen in der Tipp-Pause nach,
+     damit kein Tastendruck auf sie warten muss. Wer vorher neu zeichnet oder die Kapitel abfragt, holt das Rechnen nach. */
+  let ruhe = 0;
+  function nachholen() { if (!ruhe) return false; clearTimeout(ruhe); ruhe = 0; berechne(); return true; }
+  function nachziehen() { if (nachholen()) { zeichnePlan(); aktualisiere(); } }
   function geaendert(ganz = true) {
     const D = OBO.daten, marke = {};
     D.kurz = {}; D.korrektur = {}; D.korrekturText = {}; D.kapitel = {};
@@ -143,8 +148,8 @@
     const text = [...m.vor, ...m.kopf, ...kap.flatMap(k => [k.roh, ...k.vor, ...k.karten.flatMap(c => [c.roh, ...c.nach]), ...k.schluss]), ...m.nach].join('\n');
     OBO.setze('abriss', text); OBO.setzeDaten();
     basisAbriss = OBO.DOK.abriss.text; basisDaten = OBO.DOK.daten.text;
-    berechne();
-    if (ganz) zeichnen(); else { zeichnePlan(); aktualisiere(); }   // beim Tippen bleibt der Editor stehen
+    if (ganz) { clearTimeout(ruhe); ruhe = 0; berechne(); zeichnen(); }
+    else { clearTimeout(ruhe); ruhe = setTimeout(nachziehen, 350); }   // beim Tippen bleibt der Editor stehen; gerechnet und gezeichnet wird in der Tipp-Pause
   }
 
   /* Lage auf der Achse. Die Achse folgt den Kapitelspalten darunter: jedes Kapitel ist oben so breit
@@ -238,7 +243,13 @@
 
   /* Bausteine. Der angeklickte Baustein und der angeklickte Kapitelkopf werden an Ort und Stelle zum Editor. */
   const metaText = (k, t) => `${k.karten.length} ${k.karten.length === 1 ? 'Baustein' : 'Bausteine'} · ${Math.round((+k.seiten || 0) / t * 100)} % · ca. ${+k.seiten || 0} S.`;
-  const hoch = ta => { ta.style.height = 'auto'; ta.style.height = ta.scrollHeight + 2 + 'px'; };
+  /* Höhe der Textfelder. Beim Tippen nur wachsen lassen, das ist billig. Kleiner wird ein Feld erst in der Tipp-Pause. */
+  const passe = ta => { ta.style.height = 'auto'; ta.style.height = ta.scrollHeight + 2 + 'px'; };
+  let hochT = 0;
+  const hoch = ta => {
+    if (ta.scrollHeight > ta.clientHeight) ta.style.height = ta.scrollHeight + 2 + 'px';
+    clearTimeout(hochT); hochT = setTimeout(() => { if (ta.isConnected) passe(ta); }, 350);
+  };
 
   /* Bilder im Editor: ansehen, hinzufügen. Ziehen aus dem Finder und Einfügen (Cmd+V) gehen auch. */
   const bildFeld = x => `<div class="feld edbilder"><span>Bilder</span><div class="streifen">` +
@@ -308,7 +319,7 @@
       </section>`;
     }).join('') + '<button class="neukap" data-kap-neu aria-label="Kapitel hinzufügen" title="Kapitel hinzufügen"><b>+</b><span>Kapitel</span></button></div>';
     board.querySelectorAll('.ed-offen').forEach(el => { el.style.zoom = 1 / zoom; });   // der Editor bleibt in Lesegröße
-    board.querySelectorAll('.ed-offen textarea').forEach(hoch);
+    board.querySelectorAll('.ed-offen textarea').forEach(passe);
     aktualisiere();
   }
   /* Zahlen nachziehen, ohne die Bausteine neu zu zeichnen */
@@ -319,7 +330,7 @@
     tools.querySelector('.zahl').textContent = `${kap.reduce((s, k) => s + k.karten.length, 0)} Bausteine, ${ms} Schlüsselszenen`;
   }
 
-  function zeichnen() { zoomAn(); zeichnePlan(); zeichneBoard(); }
+  function zeichnen() { nachholen(); zoomAn(); zeichnePlan(); zeichneBoard(); }
   const element = s => s && (s.typ === 'bau' ? board.querySelector(`.bau[data-id="${s.id}"]`) : board.querySelector(`.kap-kopf[data-kap="${s.ki}"]`));
 
   /* Editor öffnen (oder mit null schließen) */
@@ -673,6 +684,6 @@
     },
     neu() { lies(); zeichnen(); },
     /* Für das Drehbuch: die Kapitel des Abrisses mit ihren Bausteinen */
-    kapitel() { if (!aktuell()) lies(); return kap; },
+    kapitel() { if (!aktuell()) lies(); nachholen(); return kap; },
   };
 })();

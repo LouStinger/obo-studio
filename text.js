@@ -171,10 +171,17 @@
         <button data-ed="x">Abbrechen</button>${neu ? '' : '<button class="gefahr" data-ed="weg">Löschen</button>'}<button class="haupt" data-ed="ok">Fertig</button></div>`;
       const ta = box.querySelector('textarea');
       ta.value = orig.join('\n');
-      const hoch = () => { ta.style.height = 'auto'; ta.style.height = ta.scrollHeight + 4 + 'px'; };
+      /* Höhe des Felds. Beim Tippen nur wachsen lassen, das ist billig. Kleiner wird es erst in der Tipp-Pause:
+         Dafür muss die ganze Seite neu vermessen werden, und das bremst auf langen Seiten jeden Tastendruck. */
+      const passe = () => { ta.style.height = 'auto'; ta.style.height = ta.scrollHeight + 4 + 'px'; };
+      let hochT = 0;
+      const hoch = () => {
+        if (ta.scrollHeight > ta.clientHeight) ta.style.height = ta.scrollHeight + 4 + 'px';
+        clearTimeout(hochT); hochT = setTimeout(() => { if (ed && ed.ta === ta) passe(); }, 350);
+      };
       ed = { a: u.a, b: u.b, orig, ta, neu, typ: u.typ };
       if (el.tagName === 'LI') { const li = document.createElement('li'); li.className = 'edli'; li.appendChild(box); el.replaceWith(li); } else el.replaceWith(box);
-      hoch(); ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length);
+      passe(); ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length);
       ta.addEventListener('input', hoch);
       /* Bild aus der Zwischenablage: hochladen und als Marke ans Ende setzen */
       ta.addEventListener('paste', async e => {
