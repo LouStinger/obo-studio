@@ -258,9 +258,9 @@
   function editorKarte(c, f) {
     const D = OBO.daten;
     return `<article class="bau sel ed-offen" tabindex="0" data-id="${c.id}" aria-label="Baustein bearbeiten">
-      ${c.titel || c.ms ? `<label class="feld"><span>Titel</span><input type="text" data-f="titel" value="${esc(c.titel)}"></label>
-      <label class="feld"><span>Was passiert, so kurz wie möglich</span><textarea rows="2" data-f="kurzEigen">${esc(c.kurz)}</textarea></label>` : ''}
-      <label class="feld"><span>${c.titel ? 'Ausführlich (Text im Abriss)' : 'Text im Abriss'}</span><textarea rows="4" data-f="text">${esc(c.text)}</textarea></label>
+      ${c.titel || c.ms ? `<label class="feld"><span>Titel</span><input type="text" autocomplete="off" data-f="titel" value="${esc(c.titel)}"></label>
+      <label class="feld"><span>Was passiert, so kurz wie möglich</span><textarea rows="2" autocomplete="off" data-f="kurzEigen">${esc(c.kurz)}</textarea></label>` : ''}
+      <label class="feld"><span>${c.titel ? 'Ausführlich (Text im Abriss)' : 'Text im Abriss'}</span><textarea rows="4" autocomplete="off" data-f="text">${esc(c.text)}</textarea></label>
       ${bildFeld(c)}
       <fieldset><legend>Stränge</legend><div class="wahl">` + D.straenge.map(s =>
         `<label><input type="checkbox" data-strangwahl="${s.k}" ${c.faeden.includes(s.k) ? 'checked' : ''}><i style="background:${s.farbe}"></i>${esc(s.name)}</label>`).join('') + `</div></fieldset>
@@ -280,8 +280,8 @@
   }
   function editorKapitel(k, ki, t) {
     return `<div class="kap-kopf sel ed-offen" data-kap="${ki}" tabindex="0" aria-label="Kapitel ${k.nr} bearbeiten">
-      <label class="feld"><span>Kapitel ${k.nr}, Titel</span><input type="text" data-f="titel" value="${esc(k.titel)}"></label>
-      <label class="feld"><span>Was passiert, so kurz wie möglich</span><textarea rows="3" data-f="kurz">${esc(k.kurz)}</textarea></label>
+      <label class="feld"><span>Kapitel ${k.nr}, Titel</span><input type="text" autocomplete="off" data-f="titel" value="${esc(k.titel)}"></label>
+      <label class="feld"><span>Was passiert, so kurz wie möglich</span><textarea rows="3" autocomplete="off" data-f="kurz">${esc(k.kurz)}</textarea></label>
       <div class="zwei">
         <label class="feld"><span>Geschätzte Seiten</span><input type="number" min="0" max="80" data-f="seiten" value="${+k.seiten || 0}"></label>
         <label class="feld"><span>Spannung 1 bis 10</span><input type="number" min="1" max="10" data-f="spannung" value="${+k.spannung || 1}"></label>

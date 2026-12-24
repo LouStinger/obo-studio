@@ -222,10 +222,15 @@ const OBO = (() => {
 
   /* Anmeldung: Der Zugangsschlüssel bleibt in diesem Browser gespeichert. */
   let wartet = null;
+  /* Das Anmeldeformular steht nur auf der Seite, solange es gebraucht wird. Ein Passwortfeld auf der Seite, auch ein
+     verstecktes, ruft bei manchen Browsern (Chrome am iPad) bei jedem Tastendruck die Passwortverwaltung auf und bremst das Tippen. */
+  const anmeldeForm = $('anmeldung'), anmeldePlatz = document.createComment('Anmeldung');
+  function anmeldungWeg() { if (anmeldeForm.isConnected && anmeldeForm.hidden) anmeldeForm.replaceWith(anmeldePlatz); }
   function anmelden(hinweis) {
     if (wartet) return wartet;
-    const form = $('anmeldung'), feld = $('schluessel');
-    $('anmeldungFehler').textContent = hinweis || '';
+    const form = anmeldeForm, feld = form.querySelector('#schluessel'), fehler = form.querySelector('#anmeldungFehler');
+    if (!form.isConnected) anmeldePlatz.replaceWith(form);
+    fehler.textContent = hinweis || '';
     form.hidden = false; feld.value = ''; feld.focus();
     wartet = new Promise(fertig => {
       form.onsubmit = e => {
@@ -233,11 +238,11 @@ const OBO = (() => {
         const wert = feld.value.replace(/\s+/g, ''); if (!wert) return;
         // Ein GitHub-Schlüssel beginnt mit github_pat_ oder ghp_. Alles andere (etwa ein Passwort) gar nicht erst abschicken.
         if (!lager.cfg.api && !/^(github_pat_|ghp_)[A-Za-z0-9_]{20,}$/.test(wert)) {
-          $('anmeldungFehler').textContent = 'Das ist kein GitHub-Zugangsschlüssel. Er beginnt mit github_pat_ und ist etwa 90 Zeichen lang. Dein GitHub-Passwort gilt hier nicht.';
+          fehler.textContent = 'Das ist kein GitHub-Zugangsschlüssel. Er beginnt mit github_pat_ und ist etwa 90 Zeichen lang. Dein GitHub-Passwort gilt hier nicht.';
           feld.select(); return;
         }
         localStorage.setItem(MERK, wert);
-        form.hidden = true; feld.value = ''; wartet = null; fertig();
+        form.hidden = true; feld.value = ''; wartet = null; anmeldungWeg(); fertig();
       };
     });
     return wartet;
@@ -354,6 +359,7 @@ const OBO = (() => {
       }
     } catch (e) { status('Laden hat nicht geklappt: ' + e.message, true); return; }
     status('Geladen ' + uhr());
+    anmeldungWeg();
     const titel = (DOK.abriss.text.match(/^# (.+)$/m) || [])[1];
     if (titel) $('marke').textContent = o.plain(titel);
     $('abmelden').hidden = false;

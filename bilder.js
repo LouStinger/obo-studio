@@ -216,8 +216,8 @@
       d.querySelector('.lb-zahl').textContent = meins.ids.length > 1 ? `${meins.i + 1} von ${meins.ids.length}` : '';
       d.querySelectorAll('.lb-nav').forEach(k => { k.hidden = meins.ids.length < 2; });
       const orte = nutzung().orte.get(id) || [], wahl = b.inspire ? (b.ordner || '·') : '';
-      seite.innerHTML = `<label class="feld"><span>Name</span><input type="text" data-f="name" value="${esc(b.name || '')}"></label>
-        <label class="feld"><span>Notiz</span><textarea rows="2" data-f="notiz">${esc(b.notiz || '')}</textarea></label>
+      seite.innerHTML = `<label class="feld"><span>Name</span><input type="text" autocomplete="off" data-f="name" value="${esc(b.name || '')}"></label>
+        <label class="feld"><span>Notiz</span><textarea rows="2" autocomplete="off" data-f="notiz">${esc(b.notiz || '')}</textarea></label>
         <div class="feld"><span>Tags</span><div class="chips">${(b.tags || []).map(t => `<span class="chip">#${esc(t)}<button data-tagweg="${esc(t)}" aria-label="Tag ${esc(t)} entfernen">×</button></span>`).join('')}
           <input type="text" data-tagneu placeholder="Tag hinzufügen" list="lbtags" autocomplete="off"></div>
           <datalist id="lbtags">${tagVorschlaege().filter(t => !(b.tags || []).includes(t)).map(t => `<option value="${esc(t)}">`).join('')}</datalist></div>

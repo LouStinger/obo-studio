@@ -166,7 +166,7 @@
       const orig = G.z.slice(u.a, u.b);
       const box = document.createElement('div');
       box.className = 'ed';
-      box.innerHTML = `<textarea spellcheck="true" lang="de" aria-label="Absatz bearbeiten"></textarea>
+      box.innerHTML = `<textarea spellcheck="true" lang="de" autocomplete="off" aria-label="Absatz bearbeiten"></textarea>
         <div class="edleiste"><span class="tipp">${key === 'drehbuch' ? '**NAME:** „Text“ ist Dialog · ORT: in Großbuchstaben · Leerzeile trennt Absätze' : '- Punkt · ◆ Schlüsselszene · **fett** · eine Zeile je Punkt'}${orig.some(x => OBO.bilderIn(x).length) ? ' · ![](bild:…) steht für ein Bild' : ''}</span>
         <button data-ed="x">Abbrechen</button>${neu ? '' : '<button class="gefahr" data-ed="weg">Löschen</button>'}<button class="haupt" data-ed="ok">Fertig</button></div>`;
       const ta = box.querySelector('textarea');
