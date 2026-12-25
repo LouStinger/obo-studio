@@ -31,6 +31,15 @@ Die Dateiformen, auf die der Code baut (Kapitelkopf, Bausteinzeilen, Drehbuch-Ü
 - Beschriftungen auf Deutsch, knapp, ohne Fachwörter.
 - Gestaltung: ruhig, typografisch, hell. Vorhandene Farben und Abstände aus `studio.css` verwenden.
 
+## Tippen muss flüssig bleiben
+
+Der Nutzer schreibt auch am iPad mit externer Tastatur, in Chrome und Safari. Dort läuft alles auf WebKit.
+
+- Bei einem Tastendruck nur das Nötigste tun: Text merken. Rechnen, Neuzeichnen und das Verkleinern eines Textfelds gehören in die Tipp-Pause (`nachziehen` und `hoch` in `zeitachse.js`, `hoch` in `text.js`). Wer vorher neu zeichnet, holt das Rechnen mit `nachholen()` nach.
+- Kein Passwortfeld auf der Seite lassen, wenn es nicht gebraucht wird: Das Anmeldeformular wird nach der Anmeldung aus der Seite genommen (`anmeldungWeg` in `kern.js`). Textfelder zum Schreiben tragen `autocomplete="off"`.
+- Stand Dezember 2026: In Chrome am iPad war das Tippen im Drehbuch langsam, in Safari und in anderen Chrome-Tabs nicht. Die beiden Punkte oben sind die Antwort darauf. Ob der zweite in Chrome am iPad geholfen hat, hat der Nutzer noch nicht bestätigt. Hakt es weiter, dort ansetzen und nicht beim Rechnen: In WebKit kostet ein Tastendruck im Studio etwa 1 ms.
+- Rechtschreibprüfung und Autokorrektur nicht abschalten, ohne zu fragen.
+
 ## Testen
 
 Ohne echten Schlüssel lässt sich nur am nachgebauten GitHub testen:
@@ -40,6 +49,8 @@ Ohne echten Schlüssel lässt sich nur am nachgebauten GitHub testen:
 Dann `http://localhost:4627` öffnen. Der Testschlüssel steht in `test/attrappe.py`. Die Attrappe arbeitet nur im Speicher, ein Neustart setzt alles zurück. `node --check <datei>.js` vor jedem Commit.
 
 Was nur am echten GitHub auffällt (Bremsen, Verzögerung nach dem Schreiben), kann die Attrappe nicht zeigen. Das im Abschluss dazusagen.
+
+Chrome am iPad lässt sich hier nicht nachstellen. WebKit für Linux kommt am nächsten (`apt-get install gir1.2-webkit2-4.1 xvfb`, dann mit dem Python des Systems ein `WebKit2.WebView` unter `xvfb-run` steuern). Auch das im Abschluss dazusagen.
 
 ## Veröffentlichen
 
