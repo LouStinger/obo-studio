@@ -42,7 +42,6 @@ a { color: var(--accent); text-underline-offset: 2px; text-decoration-thickness:
 .reiter a[aria-current="page"] { background: var(--ink); color: var(--paper); }
 .tools { margin-left: auto; }
 .toolreihe { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
-.toolreihe .zahl { color: var(--ink2); font-size: 12.5px; margin-right: 8px; }
 .seg { display: flex; }
 .seg button { border-radius: 0; margin-left: -1px; }
 .seg button:first-child { border-radius: 6px 0 0 6px; margin-left: 0; }
@@ -102,47 +101,20 @@ main { flex: 1; min-height: 0; display: flex; flex-direction: column; }
 
 /* Die Spalten sind gezoomt (--z). Maße, die am Bildschirm gleich bleiben sollen, werden durch --z geteilt. */
 .spalten { display: flex; align-items: stretch; width: max-content; margin-left: calc(var(--gutter) / var(--z)); }
-.kap { flex: none; padding: 0 6px 28px; border-left: 1px solid var(--paper);
-  background: color-mix(in srgb, var(--ak, var(--paper)) 9%, var(--paper)); }
-.kap-kopf { position: sticky; top: calc((var(--planh) - 1px) / var(--z)); z-index: 2; scroll-margin-left: calc(var(--gutter) / var(--z));
-  margin: 0 -6px 8px; background: color-mix(in srgb, var(--ak, var(--paper)) 9%, var(--paper));
-  box-shadow: inset 0 calc(3px / var(--z)) 0 var(--ak, transparent); padding: 11px 8px 9px;
-  cursor: pointer; border-bottom: 1px solid var(--line); margin-bottom: 8px; min-height: 108px; border-radius: 0; }
-.kap-kopf:hover h2 { color: var(--accent); }
-.kap-kopf h2 { margin: 0; font: 700 14.5px/1.2 var(--display); letter-spacing: .01em; }
-.kap-kopf h2 span { color: color-mix(in srgb, var(--ak, var(--ink2)) 72%, #000); font-weight: 700; margin-right: 5px; }
-.kap-kopf .meta { color: var(--ink2); font-size: 11.5px; margin: 3px 0 4px; }
-.kap-kopf p { margin: 0; font-size: 12.5px; line-height: 1.3; }
-.liste { display: flex; flex-direction: column; gap: 5px; min-height: 30px; padding-bottom: 4px; }
-.bau { background: var(--surface); border: 1px solid var(--line); border-radius: 5px; padding: 7px 9px 7px;
-  cursor: grab; transition: border-color .15s, opacity .2s, background .15s;
-  scroll-margin: calc(var(--planh) / var(--z) + 130px) 24px 24px calc(var(--gutter) / var(--z) + 8px); }
-.bau:hover { border-color: #9FA7AE; }
-.bau.sel { border-color: var(--accent); background: #FBF9FF; box-shadow: 0 0 0 1px var(--accent); }
-.bau.dim { opacity: .22; }
-.bau.zieht { opacity: .35; }
+.kap { flex: none; padding: 0 3px; }
+.kap-kopf { position: relative; scroll-margin-left: calc(var(--gutter) / var(--z)); margin-top: calc(8px / var(--z)); min-height: 132px;
+  display: flex; flex-direction: column; border-radius: 6px; cursor: grab; transition: background .15s;
+  background: color-mix(in srgb, var(--ak, var(--well)) 14%, var(--surface)); box-shadow: inset 0 calc(4px / var(--z)) 0 var(--ak, var(--ink2)); }
+.kap-kopf:not(.ed-offen):hover { background: color-mix(in srgb, var(--ak, var(--well)) 24%, var(--surface)); }
+.kap-kopf > a { flex: 1; padding: 16px 12px 38px; color: var(--ink); text-decoration: none; border-radius: 6px; }
+.kap-kopf h2 { margin: 0; font: 700 17px/1.2 var(--display); letter-spacing: .01em; overflow-wrap: anywhere; hyphens: auto; }
+.kap-kopf h2 span { display: block; margin-bottom: 4px; font-size: 13px; color: color-mix(in srgb, var(--ak, var(--ink2)) 72%, #000); }
+.kap-kopf .meta { color: var(--ink2); font-size: 11.5px; }
+.aendern { position: absolute; right: 8px; bottom: 8px; padding: 2px 9px; font-size: 12px; color: var(--ink2); opacity: 0; transition: opacity .15s; }
+.kap-kopf:hover .aendern, .kap-kopf:focus-within .aendern { opacity: 1; }
+@media (hover: none) { .aendern { opacity: 1; } }
 .blitz { animation: blitz 1.3s cubic-bezier(.16, 1, .3, 1); }
 @keyframes blitz { from { box-shadow: 0 0 0 3px var(--accent); } to { box-shadow: 0 0 0 3px transparent; } }
-.bau h3 { margin: 0; font-size: 13.5px; font-weight: 600; line-height: 1.25; }
-.bau .rolle { margin-left: auto; font-size: 11.5px; font-weight: 600; color: var(--ms); line-height: 1; }
-.bau.ms { background: var(--ms); border-color: var(--ms); padding: 9px 10px 9px; }
-.bau.ms:hover { border-color: #7E0C36; }
-.bau.ms h3 { color: #fff; font-size: 14.5px; font-weight: 700; }
-.bau.ms p, .bau.ms .voll { color: #FCE8EF; border-top-color: rgba(255, 255, 255, .28); }
-.bau.ms .faeden i { box-shadow: 0 0 0 1.5px #fff; margin-right: 2px; }
-.bau.ms .rolle { color: var(--ms); background: #fff; padding: 3px 6px 2px; border-radius: 3px; }
-.bau.klein { background: none; border-color: transparent; padding: 1px 9px 2px; }
-.bau.klein:hover { border-color: var(--line); }
-.bau.klein p { margin: 0; font-size: 12px; }
-.bau.klein .faeden { display: none; }
-.za.voll .bau .ers { display: none; }
-.za.voll .bau .ers + .voll { border-top: 0; padding-top: 0; margin-top: 2px; }
-.bau p { margin: 2px 0 0; font-size: 12.5px; line-height: 1.32; color: var(--ink2); }
-.bau .voll { display: none; color: var(--ink); border-top: 1px solid var(--line2); padding-top: 5px; margin-top: 6px; }
-.za.voll .bau .voll { display: block; }
-.faeden { display: flex; gap: 3px; margin-top: 6px; align-items: center; min-height: 8px; }
-.faeden i { width: 7px; height: 7px; border-radius: 50%; }
-.ziel { height: 3px; background: var(--accent); border-radius: 2px; margin: -1px 0; }
 .neu { width: 100%; margin-top: 4px; border-style: dashed; background: none; color: var(--ink2); font-size: 12.5px; }
 /* Kapitel: neues am Ende, verschieben am Kopf */
 .neukap { flex: none; align-self: flex-start; position: sticky; top: calc((var(--planh) + 8px) / var(--z)); width: 42px; margin: 8px 12px 0 6px; padding: 10px 0 12px;
@@ -150,6 +122,9 @@ main { flex: 1; min-height: 0; display: flex; flex-direction: column; }
 .neukap b { font-size: 18px; line-height: 1; font-weight: 400; }
 .neukap span { writing-mode: vertical-rl; font-size: 12.5px; letter-spacing: .02em; }
 .neukap:hover { color: var(--accent); border-color: var(--accent); }
+.za.fern .neukap { width: calc(28px / var(--z)); margin: calc(8px / var(--z)) calc(6px / var(--z)) 0 calc(4px / var(--z)); padding: calc(8px / var(--z)) 0; border-radius: calc(4px / var(--z)); }
+.za.fern .neukap b { font-size: calc(16px / var(--z)); }
+.za.fern .neukap span { display: none; }
 .kap.zieht { opacity: .35; }
 .kap.kz-l { box-shadow: inset 3px 0 0 var(--accent); }
 .kap.kz-r { box-shadow: inset -3px 0 0 var(--accent); }
@@ -169,34 +144,26 @@ fieldset { border: 0; padding: 0; margin: 0 0 12px; }
 .knoepfe { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 16px; }
 .gefahr { color: var(--ms); border-color: #E3B8C6; }
 .gefahr:hover { background: var(--ms-soft); border-color: var(--ms); }
-/* Editor an Ort und Stelle: der angeklickte Baustein oder Kapitelkopf */
+/* Editor an Ort und Stelle: die Angaben zum Kapitel */
 .ed-offen { cursor: default; background: var(--surface); border: 1px solid var(--accent); border-radius: 6px;
   box-shadow: 0 0 0 1px var(--accent); padding: 12px 12px 10px; }
-.bau.sel.ed-offen { background: var(--surface); }
-.kap-kopf.ed-offen { position: static; min-height: 0; margin: 8px 0; background: var(--surface); box-shadow: 0 0 0 1px var(--accent); padding: 12px 12px 10px; }
+.kap-kopf.ed-offen { display: block; min-height: 0; background: var(--surface); box-shadow: 0 0 0 1px var(--accent); }
 
-/* Von weitem (Zoom unter 62 %): nur noch Titel, in lesbarer Größe */
-.za.fern .bau:not(.ed-offen) p, .za.fern .bau:not(.ed-offen) .voll, .za.fern .bau:not(.ed-offen) .faeden,
-.za.fern .kap-kopf:not(.ed-offen) p, .za.fern .kap-kopf:not(.ed-offen) .meta, .za.fern .neu { display: none; }
-.za.fern .kap { padding: 0 calc(3px / var(--z)) calc(20px / var(--z)); }
-.za.fern .kap-kopf:not(.ed-offen) { margin: 0 calc(-3px / var(--z)) calc(4px / var(--z)); padding: calc(7px / var(--z)) calc(4px / var(--z)) calc(4px / var(--z));
-  min-height: calc(50px / var(--z)); border-bottom: 0; }
-.za.fern .kap-kopf:not(.ed-offen) h2 { font-size: calc(11px / var(--z)); line-height: 1.15; hyphens: auto; overflow-wrap: anywhere; }
-.za.fern .kap-kopf:not(.ed-offen) h2 span { display: block; margin: 0; }
-.za.fern .bau:not(.ed-offen) { padding: calc(3px / var(--z)) calc(4px / var(--z)); border-radius: calc(3px / var(--z)); min-height: calc(8px / var(--z)); margin-bottom: calc(1px / var(--z)); }
-.za.fern .bau:not(.ed-offen) h3 { font-size: calc(10px / var(--z)); line-height: 1.15; font-weight: 600; hyphens: auto; overflow-wrap: anywhere; }
-.za.fern .bau.klein:not(.ed-offen) { background: color-mix(in srgb, var(--ink) 9%, transparent); }
-.kap-kopf.ed-offen:hover h2 { color: inherit; }
+/* Von weitem (Zoom unter 62 %): kleinere Blöcke, Titel in lesbarer Größe */
+.za.fern .kap { padding: 0 calc(1px / var(--z)); }
+.za.fern .kap-kopf:not(.ed-offen) { min-height: calc(96px / var(--z)); border-radius: calc(4px / var(--z)); }
+.za.fern .kap-kopf > a { padding: calc(9px / var(--z)) calc(5px / var(--z)) calc(26px / var(--z)); }
+.za.fern .kap-kopf:not(.ed-offen) h2 { font-size: calc(11.5px / var(--z)); line-height: 1.15; }
+.za.fern .kap-kopf h2 span { font-size: calc(11px / var(--z)); margin-bottom: calc(2px / var(--z)); }
+.za.fern .aendern { right: calc(4px / var(--z)); bottom: calc(4px / var(--z)); padding: calc(1px / var(--z)) calc(5px / var(--z)); font-size: calc(10.5px / var(--z)); }
 .ed-offen .feld { margin-bottom: 10px; }
-.ed-offen textarea { resize: none; overflow: hidden; }
 .ed-offen .meta { margin: 0 0 2px; }
 .ed-offen .knoepfe { margin-top: 12px; gap: 5px; }
 .ed-offen .knoepfe button { padding: 4px 8px; }
 .ed-offen .quer { margin: 10px 0 0; }
 
-/* ---------- Abriss und Drehbuch ---------- */
+/* ---------- Grundregeln ---------- */
 .tx { flex: 1; min-height: 0; display: grid; grid-template-columns: 236px minmax(0, 1fr); }
-.tx.mitneben { grid-template-columns: 236px minmax(0, 1fr) 292px; }
 .seitenliste { overflow: auto; padding: 14px 10px 28px 14px; border-right: 1px solid var(--line); }
 .seitenliste a { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; padding: 5px 8px;
   border-radius: 5px; color: var(--ink); text-decoration: none; font-size: 13px; line-height: 1.25; transition: background .15s; }
@@ -204,8 +171,6 @@ fieldset { border: 0; padding: 0; margin: 0 0 12px; }
 .seitenliste a[aria-current="page"] { background: var(--ink); color: var(--paper); }
 .seitenliste .w { color: var(--ink2); font-size: 11.5px; flex: none; }
 .seitenliste a[aria-current="page"] .w { color: #C9CED3; }
-.seitenliste .alles { margin-top: 10px; border-top: 1px solid var(--line); border-radius: 0 0 5px 5px; padding-top: 9px; }
-.tx-drehbuch .seitenliste a:not(.alles) span:first-child { font-size: 12.5px; letter-spacing: .02em; }
 
 .lesen { overflow: auto; background: var(--surface); padding: 0 32px; container-type: inline-size; }
 .blatt { max-width: 43rem; margin: 0 auto; padding: 40px 0 72px; font: 17px/1.58 var(--serif); font-variant-numeric: normal; }
@@ -228,30 +193,30 @@ fieldset { border: 0; padding: 0; margin: 0 0 12px; }
 .blatt th { font-size: 12px; font-weight: 600; color: var(--ink2); border-bottom-color: var(--ink); }
 .blatt td:first-child { white-space: nowrap; }
 
-/* Drehbuch */
-/* Drehbuch. Gesprochenes steht aufrecht und dunkel, alles Beschriebene kursiv und heller.
-   Sprechernamen und Szenenköpfe hängen links im Rand, aller Text läuft in einer Spalte. */
-.tx-drehbuch .blatt { --rand: 7.75rem; max-width: 42rem; line-height: 1.45; }
-.abs { margin: .62em 0; }
-.abs p { margin: 0; }
-.abs:has(.dialog) { margin: .34em 0; }
-.hand { margin-left: var(--rand) !important; font-style: italic; font-size: 16px; line-height: 1.45; color: var(--ink2); }
-.hand + .hand, .dialog + .hand, .hand + .dialog { margin-top: .62em; }
-/* Titelseite (alles vor dem ersten Kapitel) ist keine Szene: normal gesetzt */
-.abs:not(h2 ~ .abs) .hand { margin-left: 0 !important; font-style: normal; font-size: inherit; color: inherit; }
-.dialog { display: grid; grid-template-columns: calc(var(--rand) - 12px) minmax(0, 1fr); column-gap: 12px; align-items: baseline; }
-/* Die Randspalte ist gerade so breit, dass der längste einzelne Name (WACHHAUPTMANN) noch in eine Zeile passt. */
-.wer { font: 700 11px/1.3 var(--sans); letter-spacing: .05em; }
-.wer i { display: inline-block; width: 7px; height: 7px; border-radius: 50%; margin-right: 7px; vertical-align: 1px; }
-.rede { color: var(--ink); }
-.regie { color: var(--ink2); font-style: italic; font-size: 16px; }
-/* Szenenkopf: Linie über die ganze Breite, damit man die Szenen beim Blättern findet */
-.abs:has(.ort) { margin: 2em 0 .8em; padding-top: 1.05em; border-top: 1px solid var(--line); }
-.blatt h2 + .abs:has(.ort) { margin-top: 0; padding-top: 0; border-top: 0; }
-.ort { font: 700 12.5px/1.35 var(--sans); letter-spacing: .1em; text-transform: uppercase; color: var(--ink); }
-.ort span { font-weight: 500; letter-spacing: .04em; text-transform: none; color: var(--ink2); margin-left: .7em; }
-.abs:has(.zt) { margin: 2em 0 .7em; }
-.zt { margin-left: var(--rand) !important; font: 700 15px/1.3 var(--display); letter-spacing: .08em; }
+/* ---------- Drehbuch: ein Fenster, immer beschreibbar ---------- */
+.db { position: relative; flex: 1; min-height: 0; overflow: auto; background: var(--surface); padding: 0 32px; }
+.dbblatt { max-width: 43rem; margin: 0 auto; padding: 36px 0 40vh; font: 17px/1.55 var(--serif); font-variant-numeric: normal; }
+.dbkap { contain: layout style; padding-bottom: 56px; }        /* Tippen vermisst nur das eigene Kapitel neu */
+.dbkap header { display: flex; align-items: baseline; gap: 12px; padding: 14px 0 12px; font: 700 27px/1.2 var(--display); letter-spacing: .02em; }
+.dbkap header h2 { margin: 0; font: inherit; }
+.dbkap header a { color: var(--accent); text-decoration: none; }
+.dbkap header a:hover { text-decoration: underline; }
+.dbkap header input { flex: 1; min-width: 0; padding: 2px 6px; margin-left: -6px; border: 1px solid transparent; border-radius: 5px; background: none; font: inherit; letter-spacing: inherit; }
+.dbkap header input:hover { border-color: var(--line); }
+.dbkap header input:focus { border-color: var(--accent); outline: 0; }
+.feldtext { min-height: 3em; outline: 0; white-space: pre-wrap; overflow-wrap: break-word; }
+.feldtext p { margin: 0 0 .8em; }
+.feldtext p.ort { margin-top: 1.9em; color: var(--accent); font-family: var(--sans); font-size: 14px; letter-spacing: .08em; }
+.feldtext p.ort:first-child { margin-top: 0; }
+.tb { position: relative; min-width: 60px; max-width: 100%; margin: 1.1em 0 1.3em; user-select: none; -webkit-user-select: none; }
+.tb img.bild { width: 100%; }
+.tb:hover, .tb.zieht { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
+.tb-griff { position: absolute; right: -9px; bottom: -9px; width: 20px; height: 20px; border: 2px solid var(--surface); border-radius: 50%; background: var(--accent); cursor: nwse-resize; touch-action: none; opacity: 0; }
+.tb-weg { position: absolute; top: 6px; right: 6px; width: 28px; height: 28px; padding: 0; font: 18px/1 var(--sans); opacity: 0; }
+.tb:hover > .tb-griff, .tb:hover > .tb-weg, .tb.zieht > .tb-griff, .tb-weg:focus-visible { opacity: 1; }
+@media (hover: none) { .tb-griff, .tb-weg { opacity: 1; } .tb-griff { width: 28px; height: 28px; right: -12px; bottom: -12px; } }
+.dbstrich { position: absolute; height: 3px; border-radius: 2px; background: var(--accent); pointer-events: none; }
+.toolreihe select[data-kapitel] { width: 170px; }
 
 .weiter { display: flex; justify-content: space-between; gap: 24px; margin-top: 64px; padding-top: 18px; border-top: 1px solid var(--line); font: 14px/1.3 var(--sans); }
 .weiter a { color: var(--ink); text-decoration: none; font-weight: 600; max-width: 48%; }
@@ -274,17 +239,6 @@ fieldset { border: 0; padding: 0; margin: 0 0 12px; }
 .haupt:hover { background: #2B2D33; border-color: #2B2D33; }
 .blatt .neu { margin: 18px 0 0; padding: 8px; font-family: var(--sans); }
 
-/* Daneben: Abriss zum Kapitel */
-.neben { overflow: auto; border-left: 1px solid var(--line); padding: 16px 18px 28px; }
-.neben[hidden] { display: none; }
-.neben h2 { font: 700 16px/1.1 var(--display); letter-spacing: .01em; margin: 0 0 10px; }
-.neben .notiz { margin: 0 0 14px; font-size: 13px; line-height: 1.4; color: var(--ink2); }
-.neben ol { list-style: none; margin: 0; padding: 0; }
-.neben li { padding: 8px 0; border-top: 1px solid var(--line); font-size: 12.5px; line-height: 1.35; color: var(--ink2); }
-.neben li b { display: block; color: var(--ink); font-size: 13px; font-weight: 600; margin-bottom: 1px; }
-.neben li.ms b { color: var(--ms); }
-.neben .quer { margin: 14px 0 0; padding-top: 12px; border-top: 1px solid var(--line); }
-
 .toast { position: fixed; left: 50%; bottom: 22px; transform: translate(-50%, 20px); background: var(--ink); color: var(--paper);
   padding: 8px 16px; border-radius: 6px; opacity: 0; pointer-events: none; max-width: min(90vw, 640px);
   transition: opacity .2s, transform .3s cubic-bezier(.16, 1, .3, 1); z-index: 20; }
@@ -302,7 +256,6 @@ span.bild.fehlt { display: block; width: 100%; min-width: 48px; aspect-ratio: 4 
 .blatt [data-e] { position: relative; }
 .schiene { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: .5em 0 .25em; font-family: var(--sans); }
 .schiene .sb img { height: 88px; width: auto; }
-.tx-drehbuch .schiene { margin-left: var(--rand); }
 .nurbild { margin: 1.1em 0 1.3em; }
 .nurbild .schiene { margin-top: 0; margin-bottom: 0; gap: 8px; }
 .nurbild .schiene .sb img { height: 168px; }
@@ -315,7 +268,6 @@ span.bild.fehlt { display: block; width: 100%; min-width: 48px; aspect-ratio: 4 
 @media (hover: none) { .plusbild { opacity: .8; } }
 @container (min-width: 846px) {
   .tx.mitbildern .blatt { max-width: calc(43rem + 156px); padding-right: 156px; }
-  .tx-drehbuch.mitbildern .blatt { max-width: calc(42rem + 156px); }
   .tx.mitbildern .mitbild { display: grid; grid-template-columns: minmax(0, 1fr) 140px; column-gap: 16px; align-items: start; margin-right: -156px; }
   .tx.mitbildern .mitbild > .schiene { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; margin: .2em 0 0; }
   .tx.mitbildern .mitbild > .schiene > .sb:first-child, .tx.mitbildern .mitbild > .schiene > .plusbild { grid-column: 1 / -1; }
@@ -331,34 +283,6 @@ span.bild.fehlt { display: block; width: 100%; min-width: 48px; aspect-ratio: 4 
 .blatt td > .plusbild { position: static; display: block; margin-top: 6px; }
 .blatt tr:hover td > .plusbild, .blatt tr:hover .schiene > .plusbild { opacity: 1; }
 .blatt tr.faellt td { background: #FBF9FF; }
-.neben .sb { float: right; width: 64px; margin: 2px 0 4px 10px; }
-.neben > .sb { float: none; width: 100%; margin: 0 0 10px; }
-
-/* Zeitleiste: Bild am Baustein und am Kapitel */
-.bb { position: relative; margin: -7px -9px 7px; border-radius: 4px 4px 0 0; overflow: hidden; cursor: zoom-in; background: var(--well); }
-.bb img.bild { width: 100%; max-height: 260px; object-fit: cover; border-radius: 0; }
-.bb .mehr { position: absolute; right: 5px; bottom: 5px; padding: 3px 5px 2px; border-radius: 3px; background: rgba(23, 24, 28, .78); color: #fff; font: 600 11px/1 var(--sans); }
-.bau.ms .bb { margin: -9px -10px 8px; }
-.bau.klein .bb { margin: 3px 0 4px; border-radius: 4px; }
-.kapbild { margin: 0 0 8px; border-radius: 5px; }
-.bz { margin-left: 3px; padding: 2px 4px 1px; border: 1px solid var(--line); border-radius: 3px; font: 600 10.5px/1 var(--sans); color: var(--ink2); }
-.bz::before { content: ""; display: inline-block; width: 8px; height: 6px; margin-right: 3px; border: 1.5px solid currentColor; border-radius: 1.5px; vertical-align: -1px; }
-.bau.ms .bz { color: #fff; border-color: rgba(255, 255, 255, .5); }
-/* „Bild“: nur Bilder und Titel, die Geschichte als Storyboard */
-.za.bm2 .bau:not(.ed-offen) p, .za.bm2 .bau:not(.ed-offen) .voll, .za.bm2 .bau:not(.ed-offen) .faeden { display: none; }
-.za.bm2 .bau.klein:not(.ed-offen):not(.hatbild) { display: none; }
-.za.bm2 .bau:not(.ed-offen):not(.ms) h3 { font-size: 12.5px; }
-.za.bm2 .bau.hatbild:not(.ed-offen) .bb { margin-bottom: 6px; }
-.za.bm2 .bau.klein.hatbild .bb { margin-bottom: 0; }
-.za.fern .bb { margin: calc(-3px / var(--z)) calc(-4px / var(--z)) calc(3px / var(--z)); border-radius: calc(3px / var(--z)) calc(3px / var(--z)) 0 0; }
-.za.fern .bb .mehr, .za.fern .bz { display: none; }
-.za.fern .kapbild { margin: 0 0 calc(4px / var(--z)); }
-.kap.faellt { outline: 0 !important; }
-.kap.faellt .neu { border-color: var(--accent); color: var(--accent); background: #FBF9FF; }
-.streifen { display: flex; flex-wrap: wrap; gap: 6px; align-items: stretch; }
-.streifen .sb img { height: 64px; width: auto; }
-.streifen .plus { min-height: 40px; padding: 4px 12px; border-style: dashed; background: none; color: var(--ink2); font-size: 12.5px; }
-.streifen .plus:hover { color: var(--accent); border-color: var(--accent); }
 
 /* Fenster: Rückfrage, Großansicht, Bild hinzufügen */
 dialog { color: var(--ink); font: 14px/1.4 var(--sans); }
@@ -453,18 +377,15 @@ button:disabled { opacity: .45; cursor: default; }
   background: rgba(231, 223, 249, .82); outline: 3px dashed var(--accent); outline-offset: -12px; color: var(--accent); font: 700 20px/1 var(--display); letter-spacing: .03em; }
 .fallziel[hidden] { display: none; }
 
-@media (max-width: 1580px) { .toolreihe .zahl { display: none; } }
 @media (max-width: 1180px) {
   :root { --gutter: 112px; }
-  .tx.mitneben { grid-template-columns: 208px minmax(0, 1fr); } .tx.mitneben .neben { display: none; }
   .tx { grid-template-columns: 208px minmax(0, 1fr); }
 }
 @media (max-width: 760px) {
-  .tx, .tx.mitneben { grid-template-columns: 1fr; grid-template-rows: auto minmax(0, 1fr); }
+  .tx { grid-template-columns: 1fr; grid-template-rows: auto minmax(0, 1fr); }
   .seitenliste { display: flex; gap: 4px; overflow-x: auto; padding: 8px 12px; border-right: 0; border-bottom: 1px solid var(--line); }
   .seitenliste a { white-space: nowrap; } .seitenliste .w { display: none; }
-  .seitenliste .alles { margin: 0; border: 0; padding-top: 5px; }
-  .lesen { padding: 0 18px; } .tx-drehbuch .blatt { --rand: 0rem; } .dialog { grid-template-columns: 1fr; } .wer { line-height: 1.4; }
+  .lesen { padding: 0 18px; } .db { padding: 0 18px; } .dbkap header { font-size: 22px; }
   .bib { grid-template-columns: 1fr; grid-template-rows: auto minmax(0, 1fr); }
   .bibnav { align-items: center; } .bibnav h3 { display: none; } .bibnav .neu { width: auto; margin: 0; white-space: nowrap; }
   .tagliste { flex-wrap: nowrap; padding: 0; } .tagliste button { white-space: nowrap; } .tagliste p { display: none; }

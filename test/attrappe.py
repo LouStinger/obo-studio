@@ -73,6 +73,7 @@ class H(BaseHTTPRequestHandler):
             return self.aus(200, {p: len(b) for p, b in sorted(INHALT.items())})
         if pfad == '/test/aendern':   # spielt eine Änderung von anderer Stelle
             INHALT['OBO-Abriss.md'] = INHALT['OBO-Abriss.md'].replace(b'Stand 23.12.2026', b'Stand VON ANDERSWO')
+            BLOBS[blobsha(INHALT['OBO-Abriss.md'])] = INHALT['OBO-Abriss.md']
             KOPF[0] = neuer_commit(baum_jetzt(), KOPF[0])
             return self.aus(200, {'ok': True})
         if pfad.startswith(REPO + '/'):

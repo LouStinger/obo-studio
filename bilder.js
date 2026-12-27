@@ -389,7 +389,7 @@
         h += kachel(f.id, { gewaehlt: auswahl.has(f.id), zeile: f.stelle || ' ', ziel: f.ziel });
       });
       if (gruppe) h += '</div></section>';
-      else h = `<p class="leer">${N.folge.length ? 'Nichts gefunden.' : 'Noch hängt kein Bild im Text. In der Zeitleiste, in den Grundregeln und im Drehbuch lässt sich an jede Stelle ein Bild hängen: Bild aus dem Finder auf die Stelle ziehen, oder dort auf „Bild“ klicken.'}</p>`;
+      else h = `<p class="leer">${N.folge.length ? 'Nichts gefunden.' : 'Noch hängt kein Bild im Text. Im Drehbuch und in den Grundregeln lässt sich an jede Stelle ein Bild setzen: Bild aus dem Finder auf die Stelle ziehen, oder dort auf „Bild hochladen“ oder „Bild“ klicken.'}</p>`;
     } else {
       let ids = art === 'inspire' ? insp.filter(id => ordner === null || b[id].ordner === ordner) : art === 'lose' ? lose : alle;
       const gesamt = ids.length;

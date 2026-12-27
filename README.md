@@ -10,6 +10,7 @@ Einen eigenen Server gibt es nicht.
 - `kern.js`: Laden, Speichern, Anmeldung, Rückgängig
 - `bilder.js`: Bilder hochladen, Großansicht, Bibliothek
 - `zeitachse.js`: Zeitleiste
-- `text.js`: Grundregeln und Drehbuch
+- `text.js`: Grundregeln
+- `drehbuch.js`: Drehbuch, ein Schreibfenster
 - `online.json`: wo die Inhalte liegen
 - `test/attrappe.py`: nachgebautes GitHub zum Testen auf dem eigenen Rechner
