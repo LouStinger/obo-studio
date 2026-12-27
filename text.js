@@ -1,6 +1,6 @@
 'use strict';
-/* OBO-Studio, Grundregeln und Drehbuch: lesen in Unterseiten, Absatz für Absatz bearbeiten.
-   Quelle sind OBO-Abriss.md und OBO-Drehbuch.md. Bearbeitet wird immer der Rohtext eines Absatzes.
+/* OBO-Studio, Grundregeln: lesen in Unterseiten, Absatz für Absatz bearbeiten.
+   Quelle ist OBO-Abriss.md ohne die Handlung. Bearbeitet wird immer der Rohtext eines Absatzes.
    Bilder hängen als Marke ![](bild:kennung) am Absatz: in der letzten Zeile oder in einer eigenen Zeile darunter.
    Ein Absatz nur aus Marken ist eine Bildreihe im Text. */
 (() => {
@@ -8,21 +8,19 @@
   const INFOTEIL = '\n---\n\n## Neu in Fassung';
   const slug = OBO.slug;
   const nurMarken = l => OBO.bilderIn(l).length > 0 && !OBO.ohneBilder(l).trim();
-  const woerter = zeilen => OBO.ohneBilder(zeilen.join(' ')).split(/\s+/).filter(w => /[A-Za-zÄÖÜäöüß0-9]/.test(w)).length;
 
   /* Dokument in Unterseiten teilen: der Teil vor der ersten Überschrift, dann je Überschrift 2 eine Seite */
   function gliedere(key) {
     const z = OBO.DOK[key].text.split('\n'), teile = [];
-    let a = 0, titel = key === 'abriss' ? 'Überblick' : 'Titelseite', id = key === 'abriss' ? 'ueberblick' : 'titel';
+    let a = 0, titel = 'Überblick', id = 'ueberblick';
     z.forEach((l, i) => {
       const h = l.match(/^## (.+?)\s*$/); if (!h) return;
       teile.push({ id, titel, a, b: i });
-      const nr = key === 'drehbuch' && h[1].match(/^(\d+)\./);
-      a = i; titel = h[1]; id = nr ? nr[1] : slug(h[1]);
+      a = i; titel = h[1]; id = slug(h[1]);
     });
     teile.push({ id, titel, a, b: z.length });
     // Die Handlung („## Abriss“) steht in der Zeitachse, die Notizen „Neu in Fassung …“ bleiben nur in der Datei.
-    return { z, teile: key === 'abriss' ? teile.filter(t => t.id !== 'abriss' && !t.id.startsWith('neu-in-fassung')) : teile };
+    return { z, teile: teile.filter(t => t.id !== 'abriss' && !t.id.startsWith('neu-in-fassung')) };
   }
   /* Absätze: Überschrift, Linie, Listenpunkt, Tabelle, Textabsatz. Jeder kennt seine Zeilen in der Datei. */
   function einheiten(z, a, b) {
@@ -40,71 +38,33 @@
     return aus;
   }
 
-  /* Drehbuch: eine Zeile ist Ort, Zwischentitel, Dialog oder Handlung */
-  function dbZeile(l, farbe) {
-    const t = l.trimEnd();
-    let d = t.match(/^\*\*([^*]+?)\*\*\s*\(([^)]*)\)\s*\*\*:\*\*\s*(.*)$/);
-    if (!d) { const e = t.match(/^\*\*([^*]+?):\*\*\s*(.*)$/); if (e) d = [0, e[1], '', e[2]]; }
-    if (d) {
-      const f = farbe(d[1]);
-      return { typ: 'dialog', html: `<p class="dialog"><b class="wer">${f ? `<i style="background:${f}"></i>` : ''}${esc(d[1])}</b><span class="rede">${d[2] ? `<i class="regie">(${esc(d[2])})</i> ` : ''}${inline(d[3]).replace(/(“\s*)\(([^()]+)\)(\s*„)/g, '$1<i class="regie">($2)</i>$3')}</span></p>` };
-    }
-    if (/^\*\*[^*]+\*\*$/.test(t)) return { typ: 'zt', html: `<p class="zt">${esc(t.slice(2, -2))}</p>` };
-    /* Szenenkopf: Großbuchstaben bis zum Doppelpunkt, nach Komma oder Punkt darf ein Zusatz in Kleinschrift folgen
-       („DER BOTE, Zwischenbild:“). Der Zusatz wird leichter gesetzt. */
-    if (/^[^a-zäöüß,.]{4,}([,.] .*)?:$/.test(t) && /[A-ZÄÖÜ]/.test(t)) {
-      const w = t.slice(0, -1).split(' '), i = w.findIndex(x => /[a-zäöüß]/.test(x));
-      const kopf = (i < 0 ? w : w.slice(0, i)).join(' ').replace(/[,.]$/, ''), zusatz = i < 0 ? '' : w.slice(i).join(' ');
-      return { typ: 'ort', html: `<p class="ort">${esc(kopf)}${zusatz ? `<span>${esc(zusatz)}</span>` : ''}</p>` };
-    }
-    return { typ: 'text', html: inline(t) };
-  }
-  function dbAbsatz(zeilen, farbe) {
-    let h = '', lauf = [];
-    const leere = () => { if (lauf.length) { h += `<p class="hand">${lauf.join('<br>')}</p>`; lauf = []; } };
-    zeilen.forEach(l => { const x = dbZeile(OBO.ohneBilder(l), farbe); if (x.typ === 'text') lauf.push(x.html); else { leere(); h += x.html; } });
-    leere();
-    return h;
-  }
-
-  /* key: welche Datei (abriss oder drehbuch). seite: Name des Reiters und der Adresse. */
+  /* key: welche Datei. seite: Name des Reiters und der Adresse. */
   function baue(key, seite) {
     const root = document.createElement('div');
     root.className = 'tx tx-' + key;
-    root.innerHTML = `<nav class="seitenliste" aria-label="Unterseiten"></nav><div class="lesen"><article class="blatt"></article></div><aside class="neben" hidden></aside>`;
-    const liste = root.querySelector('.seitenliste'), lesen = root.querySelector('.lesen'), blatt = root.querySelector('.blatt'), neben = root.querySelector('.neben');
+    root.innerHTML = `<nav class="seitenliste" aria-label="Unterseiten"></nav><div class="lesen"><article class="blatt"></article></div>`;
+    const liste = root.querySelector('.seitenliste'), lesen = root.querySelector('.lesen'), blatt = root.querySelector('.blatt');
     const tools = document.createElement('div');
     tools.className = 'toolreihe';
     tools.innerHTML = `<div class="seg" role="group" aria-label="Modus"><button data-modus="lesen" aria-pressed="true">Lesen</button><button data-modus="bearbeiten" aria-pressed="false">Bearbeiten</button></div>
       <button data-bilder aria-pressed="true" title="Bilder neben dem Text zeigen oder verbergen">Bilder</button>
       <button data-kopie>Für Google Docs kopieren</button>`;
-    const name = key === 'abriss' ? 'Abriss' : 'Drehbuch';
     let teilId = null, bearbeiten = false, G = null, E = [], ed = null, danach = null, bilderAn = true;
     try { bilderAn = localStorage.getItem('obo-textbilder') !== '0'; } catch (e) {}
     tools.querySelector('[data-bilder]').setAttribute('aria-pressed', bilderAn);
 
-    function farbeFuer() {
-      const str = (OBO.daten.straenge || []).filter(s => s.muster).map(s => ({ re: new RegExp(s.muster, 'i'), farbe: s.farbe }));
-      const merk = {};
-      return wer => wer in merk ? merk[wer] : (merk[wer] = (str.find(s => s.re.test(wer)) || {}).farbe || '');
-    }
-
     function zeichne(obenAn) {
       G = gliedere(key);
-      const alles = teilId === 'alles' && key === 'drehbuch';
       let teil = G.teile.find(t => t.id === teilId);
-      if (!teil && !alles) { teil = G.teile[key === 'drehbuch' && G.teile.length > 1 ? 1 : 0]; teilId = teil.id; }
+      if (!teil) { teil = G.teile[0]; teilId = teil.id; }
       try { localStorage.setItem('obo-studio-' + key, teilId); } catch (e) {}
 
       /* Unterseiten */
       liste.innerHTML = G.teile.map(t =>
-        `<a href="#/${seite}/${t.id}" ${t.id === teilId ? 'aria-current="page"' : ''}><span>${esc(t.titel)}</span>${key === 'drehbuch' && t.id !== 'titel' ? `<span class="w">${woerter(G.z.slice(t.a + 1, t.b))}</span>` : ''}</a>`).join('') +
-        (key === 'drehbuch' ? `<a class="alles" href="#/drehbuch/alles" ${alles ? 'aria-current="page"' : ''}><span>Ganzes Drehbuch</span><span class="w">${woerter(G.z)}</span></a>` : '');
+        `<a href="#/${seite}/${t.id}" ${t.id === teilId ? 'aria-current="page"' : ''}><span>${esc(t.titel)}</span></a>`).join('');
 
       /* Inhalt */
-      const a = alles ? 0 : teil.a, b = alles ? G.z.length : teil.b;
-      E = einheiten(G.z, a, b);
-      const farbe = farbeFuer();
+      E = einheiten(G.z, teil.a, teil.b);
       let h = '', inListe = false;
       const plus = bearbeiten && bilderAn ? '<button class="plusbild" data-bildplus title="Bild an diese Stelle hängen">Bild</button>' : '';
       E.forEach((u, i) => {
@@ -117,12 +77,12 @@
         const schiene = ids.length ? `<div class="schiene">${ids.map((id, j) => `<button class="sb" data-bildnr="${j}" aria-label="Bild ansehen">${OBO.bild.html(id)}</button>`).join('')}${plus}</div>` : plus;
         const mit = ids.length ? 'mitbild' : '';
         if (u.typ === 'h') { const st = l.match(/^#+/)[0].length; h += `<h${st} ${e}>${inline(l.slice(st + 1))}${plus}</h${st}>`; }
-        else if (u.typ === 'hr') h += alles ? '<hr>' : '';
+        else if (u.typ === 'hr') return;
         else if (u.typ === 'li') {
           const ms = /^- ◆/.test(l);
           h += `<li ${e} class="${ms ? 'ms' : ''} ${mit}">${ms ? '<span class="raute" aria-label="Schlüsselszene">◆</span>' : ''}<div class="lt">${inline(l.slice(2).replace(/^◆\s*/, ''))}</div>${schiene}</li>`;
         } else if (u.typ === 'p' && roh.every(nurMarken)) {
-          h += bilderAn ? `<div class="${key === 'drehbuch' ? 'abs' : 'absatz'} nurbild" ${e}>${schiene}</div>` : '';
+          h += bilderAn ? `<div class="absatz nurbild" ${e}>${schiene}</div>` : '';
         } else if (u.typ === 'tab') {
           const zellen = x => x.trim().replace(/^\||\|$/g, '').split('|').map(c => c.trim());
           h += `<div class="tabelle" ${e}><table><thead><tr>${zellen(l).map(c => `<th>${inline(c)}</th>`).join('')}</tr></thead><tbody>` +
@@ -133,29 +93,17 @@
             }).join('') + '</tbody></table></div>';
         } else {
           const text = roh.filter(x => !nurMarken(x));
-          if (key === 'drehbuch') h += `<div class="abs ${mit}" ${e}><div class="at">${dbAbsatz(text, farbe)}</div>${schiene}</div>`;
-          else h += `<div class="absatz ${mit}" ${e}><p>${text.map(x => inline(x.trimEnd())).join('<br>')}</p>${schiene}</div>`;
+          h += `<div class="absatz ${mit}" ${e}><p>${text.map(x => inline(x.trimEnd())).join('<br>')}</p>${schiene}</div>`;
         }
       });
       if (inListe) h += '</ul>';
       if (bearbeiten) h += '<button class="neu" data-anfuegen>Absatz anfügen</button>';
-      if (!alles) {
-        const i = G.teile.indexOf(teil), v = G.teile[i - 1], n = G.teile[i + 1];
-        h += `<nav class="weiter" aria-label="Blättern">${v ? `<a href="#/${seite}/${v.id}"><small>Zurück</small>${esc(v.titel)}</a>` : '<span></span>'}${n ? `<a class="vor" href="#/${seite}/${n.id}"><small>Weiter</small>${esc(n.titel)}</a>` : ''}</nav>`;
-      }
+      const i = G.teile.indexOf(teil), v = G.teile[i - 1], n = G.teile[i + 1];
+      h += `<nav class="weiter" aria-label="Blättern">${v ? `<a href="#/${seite}/${v.id}"><small>Zurück</small>${esc(v.titel)}</a>` : '<span></span>'}${n ? `<a class="vor" href="#/${seite}/${n.id}"><small>Weiter</small>${esc(n.titel)}</a>` : ''}</nav>`;
       blatt.innerHTML = h;
       root.classList.toggle('bearbeiten', bearbeiten);
       root.classList.toggle('mitbildern', bilderAn);
       ed = null;
-
-      /* Drehbuch: daneben die Bausteine des Kapitels aus dem Abriss */
-      const nr = key === 'drehbuch' && /^\d+$/.test(teilId) ? +teilId : 0;
-      const k = nr && OBO.seiten.zeitleiste.kapitel().find(x => x.nr === nr);
-      const daumen = x => bilderAn && x.bilder.length ? `<button class="sb" data-nebenbild="${x.bilder.join(',')}" aria-label="Bild ansehen">${OBO.bild.html(x.bilder[0])}</button>` : '';
-      neben.hidden = !k; root.classList.toggle('mitneben', !!k);
-      if (k) neben.innerHTML = `<h2>In der Zeitleiste</h2>${daumen(k)}<p class="notiz">${inline(k.kurz)}</p><ol>` +
-        k.karten.filter(c => c.titel).map(c => `<li class="${c.ms ? 'ms' : ''}">${daumen(c)}<b>${esc(c.titel)}</b>${esc(c.kurz)}</li>`).join('') +
-        `</ol><p class="quer"><a href="#/zeitleiste/kap/${nr}">In der Zeitleiste zeigen</a></p>`;
 
       if (obenAn) lesen.scrollTop = 0;
     }
@@ -167,7 +115,7 @@
       const box = document.createElement('div');
       box.className = 'ed';
       box.innerHTML = `<textarea spellcheck="true" lang="de" autocomplete="off" aria-label="Absatz bearbeiten"></textarea>
-        <div class="edleiste"><span class="tipp">${key === 'drehbuch' ? '**NAME:** „Text“ ist Dialog · ORT: in Großbuchstaben · Leerzeile trennt Absätze' : '- Punkt · ◆ Schlüsselszene · **fett** · eine Zeile je Punkt'}${orig.some(x => OBO.bilderIn(x).length) ? ' · ![](bild:…) steht für ein Bild' : ''}</span>
+        <div class="edleiste"><span class="tipp">- Punkt · **fett** · eine Zeile je Punkt${orig.some(x => OBO.bilderIn(x).length) ? ' · ![](bild:…) steht für ein Bild' : ''}</span>
         <button data-ed="x">Abbrechen</button>${neu ? '' : '<button class="gefahr" data-ed="weg">Löschen</button>'}<button class="haupt" data-ed="ok">Fertig</button></div>`;
       const ta = box.querySelector('textarea');
       ta.value = orig.join('\n');
@@ -296,13 +244,12 @@
       haenge(anker, await OBO.bild.nimm(dateien));
     });
     root.addEventListener('click', e => {
-      const z = s => e.target.closest(s); let el;
-      if ((el = z('[data-nebenbild]'))) return OBO.bild.gross(el.dataset.nebenbild.split(','));
+      const z = s => e.target.closest(s);
       const einheit = z('[data-e]'); if (!einheit || !(z('[data-bildplus]') || z('[data-bildnr]'))) return;
       e.stopPropagation(); e.preventDefault();
       const anker = ankerAus(z('tr[data-zeile]') || einheit);
       if (z('[data-bildplus]')) return void OBO.bild.hinzu().then(ids => haenge(anker, ids));
-      el = z('[data-bildnr]');
+      const el = z('[data-bildnr]');
       OBO.bild.gross(bilderAn_(anker), +el.dataset.bildnr, { entferne: id => nimmAb(anker, id) });
     }, true);
 
@@ -351,9 +298,9 @@
         if (bearbeiten) OBO.melde('Klick auf einen Absatz, um ihn zu ändern. Jede Änderung steht sofort in der Datei.');
       } else if (e.target.closest('[data-kopie]')) {
         if (!schliesse(true)) return;
-        const md = key === 'abriss' ? OBO.DOK.abriss.text.split(INFOTEIL)[0] : OBO.DOK.drehbuch.text;
+        const md = OBO.DOK[key].text.split(INFOTEIL)[0];
         const ok = await OBO.kopiere(OBO.mdZuHtml(md), OBO.ohneBilder(md));
-        OBO.melde(ok ? `${name} kopiert. In Google Docs mit Cmd+V einfügen.` : 'Kopieren hat nicht geklappt.');
+        OBO.melde(ok ? 'Abriss kopiert. In Google Docs mit Cmd+V einfügen.' : 'Kopieren hat nicht geklappt.');
       }
     });
     addEventListener('pagehide', () => schliesse(true));
@@ -378,5 +325,4 @@
   }
 
   baue('abriss', 'grundregeln');     // Überblick, Kern, Grundregeln, Figuren aus OBO-Abriss.md
-  baue('drehbuch', 'drehbuch');
 })();

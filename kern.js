@@ -20,11 +20,11 @@ const OBO = (() => {
   const BILD = /[ \t]*!\[[^\]]*\]\(bild:([a-z0-9]+)\)/g;
   o.bilderIn = t => [...t.matchAll(BILD)].map(m => m[1]);
   o.ohneBilder = t => t.replace(BILD, '');
-  o.bildMarke = id => `![](bild:${id})`;
-  o.inline = t => esc(o.ohneBilder(t))
+  o.bildMarke = (id, breite = '') => `![${breite}](bild:${id})`;      // breite in Prozent, nur im Drehbuch
+  o.inline = t => esc(o.ohneBilder(t)).replace(/\\\*/g, '&#42;')
     .replace(/\*\*(.+?)\*\*/g, '<b>$1</b>')
     .replace(/(?<!\*)\*(?!\*)(.+?)(?<!\*)\*(?!\*)/g, '<i>$1</i>');
-  o.plain = t => o.ohneBilder(t).replace(/\*\*/g, '').replace(/\*/g, '');
+  o.plain = t => o.ohneBilder(t).replace(/(?<!\\)\*/g, '').replace(/\\\*/g, '*');
   o.slug = t => t.toLowerCase().replace(/ä/g, 'ae').replace(/ö/g, 'oe').replace(/ü/g, 'ue').replace(/ß/g, 'ss').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 
   /* Markdown als schlichtes HTML für die Zwischenablage (Google Docs) */
@@ -373,7 +373,7 @@ const OBO = (() => {
     $('konfliktLaden').onclick = () => loeseKonflikt(true);
     $('konfliktBehalten').onclick = () => loeseKonflikt(false);
     document.addEventListener('keydown', e => {
-      if ((e.metaKey || e.ctrlKey) && !e.shiftKey && e.key === 'z' && !/INPUT|TEXTAREA|SELECT/.test(e.target.tagName) && !document.querySelector('dialog[open]')) { e.preventDefault(); o.zurueck(); }
+      if ((e.metaKey || e.ctrlKey) && !e.shiftKey && e.key === 'z' && !/INPUT|TEXTAREA|SELECT/.test(e.target.tagName) && !e.target.isContentEditable && !document.querySelector('dialog[open]')) { e.preventDefault(); o.zurueck(); }
     });
     /* Eine Datei, die neben ein Ziel fällt, soll nicht die Seite ersetzen */
     const mitDatei = e => e.dataTransfer && [...e.dataTransfer.types].includes('Files');

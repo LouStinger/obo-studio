@@ -15,12 +15,13 @@ Schreibwerkzeug im Browser für ein Buchprojekt: Zeitleiste, Grundregeln, Drehbu
 - `index.html`, `studio.css`: Seite und Gestaltung.
 - `kern.js`: Lager (GitHub-Schnittstelle), Anmeldung, Laden, Speichern, Konflikte, Rückgängig, Seitenwechsel, eigene Dialoge (`OBO.frage`).
 - `bilder.js`: Bilder verkleinern und hochladen, Großansicht, Auswahlfenster, Bibliothek.
-- `zeitachse.js`: Zeitleiste (Zeitachse oben, Kapitelspalten mit Bausteinen darunter), Kapitel und Bausteine bearbeiten.
-- `text.js`: Grundregeln und Drehbuch, absatzweise bearbeiten.
+- `zeitachse.js`: Zeitleiste (Zeitachse oben, darunter je Kapitel ein Block nur mit Überschrift). Klick öffnet das Kapitel im Drehbuch, „Ändern“ die Angaben zum Kapitel. Unterpunkte im Abriss zeigt sie bewusst nicht, reicht sie aber unverändert durch.
+- `text.js`: Grundregeln, absatzweise bearbeiten.
+- `drehbuch.js`: Drehbuch, alles in einem Schreibfenster (`contenteditable`, ein Feld je Kapitel). Unberührte Absätze gehen Zeichen für Zeichen unverändert zurück in die Datei.
 - `online.json`: wo die Inhalte liegen (Besitzer, Repository, Zweig, Pfade).
 - `test/attrappe.py`: nachgebautes GitHub zum Testen.
 
-Die Dateiformen, auf die der Code baut (Kapitelkopf, Bausteinzeilen, Drehbuch-Überschriften, Bildmarken), stehen in der `CLAUDE.md` des Inhalts-Repositorys und in den Kommentaren am Kopf von `zeitachse.js` und `text.js`.
+Die Dateiformen, auf die der Code baut (Kapitelkopf, Bausteinzeilen, Drehbuch-Überschriften, Bildmarken), stehen in der `CLAUDE.md` des Inhalts-Repositorys und in den Kommentaren am Kopf von `zeitachse.js`, `text.js` und `drehbuch.js`.
 
 ## Regeln für Änderungen
 
@@ -35,7 +36,7 @@ Die Dateiformen, auf die der Code baut (Kapitelkopf, Bausteinzeilen, Drehbuch-Ü
 
 Der Nutzer schreibt auch am iPad mit externer Tastatur, in Chrome und Safari. Dort läuft alles auf WebKit.
 
-- Bei einem Tastendruck nur das Nötigste tun: Text merken. Rechnen, Neuzeichnen und das Verkleinern eines Textfelds gehören in die Tipp-Pause (`nachziehen` und `hoch` in `zeitachse.js`, `hoch` in `text.js`). Wer vorher neu zeichnet, holt das Rechnen mit `nachholen()` nach.
+- Bei einem Tastendruck nur das Nötigste tun: Text merken. Rechnen, Neuzeichnen und das Verkleinern eines Textfelds gehören in die Tipp-Pause (`vormerken` und `sichere` in `drehbuch.js`, `geaendert(false)` in `zeitachse.js`, `hoch` in `text.js`).
 - Kein Passwortfeld auf der Seite lassen, wenn es nicht gebraucht wird: Das Anmeldeformular wird nach der Anmeldung aus der Seite genommen (`anmeldungWeg` in `kern.js`). Textfelder zum Schreiben tragen `autocomplete="off"`.
 - Stand Dezember 2026: In Chrome am iPad war das Tippen im Drehbuch langsam, in Safari und in anderen Chrome-Tabs nicht. Die beiden Punkte oben sind die Antwort darauf. Ob der zweite in Chrome am iPad geholfen hat, hat der Nutzer noch nicht bestätigt. Hakt es weiter, dort ansetzen und nicht beim Rechnen: In WebKit kostet ein Tastendruck im Studio etwa 1 ms.
 - Rechtschreibprüfung und Autokorrektur nicht abschalten, ohne zu fragen.
@@ -50,7 +51,7 @@ Dann `http://localhost:4627` öffnen. Der Testschlüssel steht in `test/attrappe
 
 Was nur am echten GitHub auffällt (Bremsen, Verzögerung nach dem Schreiben), kann die Attrappe nicht zeigen. Das im Abschluss dazusagen.
 
-Chrome am iPad lässt sich hier nicht nachstellen. WebKit für Linux kommt am nächsten (`apt-get install gir1.2-webkit2-4.1 xvfb`, dann mit dem Python des Systems ein `WebKit2.WebView` unter `xvfb-run` steuern). Auch das im Abschluss dazusagen.
+Chrome am iPad lässt sich hier nicht nachstellen. WebKit für Linux kommt am nächsten (`apt-get update`, dann `apt-get install gir1.2-webkit2-4.1 xvfb`, dann mit dem Python des Systems ein `WebKit2.WebView` unter `xvfb-run` steuern). Auch das im Abschluss dazusagen.
 
 ## Veröffentlichen
 
