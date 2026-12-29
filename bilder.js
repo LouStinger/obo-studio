@@ -144,7 +144,7 @@
     DOK.drehbuch.text.split('\n').forEach(l => {
       const h = l.match(/^## (.+?)\s*$/);
       if (h) { const nr = h[1].match(/^(\d+)\./); dk = { titel: h[1], id: nr ? nr[1] : OBO.slug(h[1]) }; szene = ''; return; }
-      const t = l.trim();
+      const t = OBO.ohneFarben(l).replace(/\*\*/g, '').trim();
       if (/^[^a-zäöüß,.]{4,}([,.] .*)?:$/.test(t) && /[A-ZÄÖÜ]/.test(t)) szene = t.slice(0, -1);
       OBO.bilderIn(l).forEach(id => merke(id, { gruppe: 'Drehbuch', teil: dk ? dk.titel : 'Titelseite', stelle: szene, ziel: `#/drehbuch/${dk ? dk.id : 'titel'}` }));
     });
