@@ -155,7 +155,7 @@
     const k = zuKnoten(t.text);
     t.feld.replaceChildren(...(k.length ? k : [absatz([''])]));
     letzterAbsatz(t.feld);
-    t.gelesen = lese(t.feld);
+    t.gelesen = lese(t.feld); maleBald(t.feld);
   }
   const leererAbsatz = () => { const p = document.createElement('p'); p.innerHTML = '<br>'; return p; };
   function letzterAbsatz(feld) { if (!feld.lastElementChild || feld.lastElementChild.classList.contains('tb')) feld.append(leererAbsatz()); }   // nach einem Bild weiterschreiben können
@@ -197,6 +197,7 @@
     if (wartet && wartet !== t) sichere();
     if (!wartet) { wartet = t; OBO.beschaeftigt++; OBO.status('Ungespeichert'); }   // solange nichts von außen nachladen
     clearTimeout(timer); timer = setTimeout(sichere, 400);
+    maleBald(t.feld);
   }
   function sichere() {
     if (!wartet) return;
@@ -214,6 +215,58 @@
     t.gelesen = t.text = text;
     OBO.setze('drehbuch', fuegeZusammen(ts));
   }
+
+  /* ---------- Was auf der Seite steht: Rede und Erzählertext in Violett ----------
+     Fett ein Name mit Doppelpunkt am Zeilenanfang, dahinter Text in Anführungszeichen: beides wird gefärbt, bis die Anführung zugeht.
+     Gefärbt wird über die Hervorhebungen des Browsers. Der Text und die Datei bleiben unberührt, der Cursor auch. */
+  const farbe = window.Highlight && CSS.highlights ? new Highlight() : null;
+  if (farbe) CSS.highlights.set('rede', farbe);
+  const ZU = { '„': '“”"', '“': '”"', '"': '"', '»': '«', '«': '»' };
+  const NAME = /(^|[\n\u2029])([^\S\n\u2029]*)([^:„“”"»«()\n\u2029]{1,60}?)[^\S\n\u2029]*(?:\([^)\n\u2029]*\)[^\S\n\u2029]*)?:/g;
+  function faerbeRede(feld) {
+    if (!farbe) return;
+    (feld._rede || []).forEach(x => farbe.delete(x));
+    const teil = []; let text = '';                             // ein Text für das ganze Kapitel, dazu wo jedes Stück steht
+    const geh = (n, fett) => {
+      if (n.nodeType === 3) { teil.push({ n, a: text.length, fett }); text += n.data; return; }
+      if (n.nodeType !== 1 || n.classList.contains('tb')) return;
+      if (n.tagName === 'BR') { text += '\n'; return; }
+      const g = n.style.fontWeight;
+      if (/^(B|STRONG)$/.test(n.tagName)) fett = true;
+      if (g === 'normal' || (+g && +g < 600)) fett = false;
+      n.childNodes.forEach(k => geh(k, fett));
+      if (/^(P|DIV)$/.test(n.tagName)) text += '\u2029';
+    };
+    geh(feld, false);
+    const bei = (i, ende) => teil.find(t => ende ? i > t.a && i <= t.a + t.n.length : i >= t.a && i < t.a + t.n.length);
+    const alleFett = (a, b) => teil.every(t => t.fett || t.a >= b || t.a + t.n.length <= a || !text.slice(Math.max(a, t.a), Math.min(b, t.a + t.n.length)).trim());
+    const neu = [], male = (a, b) => {
+      const x = bei(a), y = bei(b, true); if (!x || !y) return;
+      const r = document.createRange(); r.setStart(x.n, a - x.a); r.setEnd(y.n, b - y.a); neu.push(r); farbe.add(r);
+    };
+    NAME.lastIndex = 0;
+    for (let m; (m = NAME.exec(text));) {
+      const a = m.index + m[1].length + m[2].length, b = a + m[3].length, punkt = NAME.lastIndex;
+      if (!m[3].trim() || !alleFett(a, b)) { NAME.lastIndex = Math.max(m.index + 1, b); continue; }
+      let i = punkt, erste = true;
+      for (;;) {                                                // nach einer Regieanweisung in Klammern kann die Rede weitergehen
+        const auf = text.slice(i).match(erste ? /^\s*(?:\([^)\n\u2029]*\)\s*)?([„“"»«])/ : /^[^\S\n\u2029]*\([^)\n\u2029]*\)[^\S\n\u2029]*([„“"»«])/);
+        if (!auf) break;
+        const von = i + auf[0].length - 1, zu = ZU[auf[1]];
+        let bis = von + 1;
+        while (bis < text.length && !zu.includes(text[bis]) && text[bis] !== '„') bis++;
+        if (bis < text.length && zu.includes(text[bis])) bis++;
+        else { bis = text.indexOf('\u2029', von); if (bis < 0) bis = text.length; }   // noch nicht geschlossen: bis zum Ende des Absatzes
+        if (erste) { if (b === punkt - 1) male(a, punkt); else { male(a, b); male(punkt - 1, punkt); } }
+        male(von, bis);
+        i = bis; erste = false;
+      }
+      NAME.lastIndex = Math.max(punkt - 1, i - 1);
+    }
+    feld._rede = neu;
+  }
+  let malT = 0; const malen = new Set();
+  function maleBald(feld) { malen.add(feld); if (!malT) malT = setTimeout(() => { malT = 0; malen.forEach(faerbeRede); malen.clear(); }, 150); }
 
   /* ---------- Schreibstelle ---------- */
   const setzeCursor = el => { const r = document.createRange(), s = getSelection(); r.selectNodeContents(el); r.collapse(true); s.removeAllRanges(); s.addRange(r); };
