@@ -17,7 +17,7 @@ Schreibwerkzeug im Browser für ein Buchprojekt: Zeitleiste, Grundregeln, Drehbu
 - `bilder.js`: Bilder verkleinern und hochladen, Großansicht, Auswahlfenster, Bibliothek.
 - `zeitachse.js`: Zeitleiste (Zeitachse oben, darunter je Kapitel ein Block nur mit Überschrift). Klick öffnet das Kapitel im Drehbuch, „Ändern“ die Angaben zum Kapitel. Unterpunkte im Abriss zeigt sie bewusst nicht, reicht sie aber unverändert durch.
 - `text.js`: Grundregeln, absatzweise bearbeiten.
-- `drehbuch.js`: Drehbuch, alles in einem Schreibfenster (`contenteditable`, ein Feld je Kapitel). Unberührte Absätze gehen Zeichen für Zeichen unverändert zurück in die Datei.
+- `drehbuch.js`: Drehbuch, alles in einem Schreibfenster (`contenteditable`, ein Feld je Kapitel). Unberührte Absätze gehen Zeichen für Zeichen unverändert zurück in die Datei. Fetter Name mit Doppelpunkt und die Rede in Anführungszeichen erscheinen violett (`faerbeRede`, CSS Custom Highlight): nur Anzeige, nichts davon steht in der Datei.
 - `online.json`: wo die Inhalte liegen (Besitzer, Repository, Zweig, Pfade).
 - `test/attrappe.py`: nachgebautes GitHub zum Testen.
 

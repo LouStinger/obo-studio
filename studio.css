@@ -206,7 +206,9 @@ fieldset { border: 0; padding: 0; margin: 0 0 12px; }
 .dbkap header input:focus { border-color: var(--accent); outline: 0; }
 .feldtext { min-height: 3em; outline: 0; white-space: pre-wrap; overflow-wrap: break-word; }
 .feldtext p { margin: 0 0 .8em; }
-.feldtext p.ort { margin-top: 1.9em; color: var(--accent); font-family: var(--sans); font-size: 14px; letter-spacing: .08em; }
+/* Violett ist im Drehbuch, was auf der Seite steht: Sprecher, Rede, Erzählertext (fester Wert, Variablen gelten hier nicht überall) */
+::highlight(rede) { color: #5B40B8; }
+.feldtext p.ort { margin-top: 1.9em; color: var(--ink2); font-family: var(--sans); font-size: 14px; letter-spacing: .08em; }
 .feldtext p.ort:first-child { margin-top: 0; }
 .tb { position: relative; min-width: 60px; max-width: 100%; margin: 1.1em 0 1.3em; user-select: none; -webkit-user-select: none; }
 .tb img.bild { width: 100%; }
