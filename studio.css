@@ -18,7 +18,7 @@ body {
   font: 14px/1.4 var(--sans); font-variant-numeric: tabular-nums;
   caret-color: var(--accent); accent-color: var(--accent); min-height: 560px;
 }
-::selection { background: var(--accent-soft); color: var(--ink); }
+::selection { background: var(--accent-soft); }
 * { scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
 ::-webkit-scrollbar { width: 10px; height: 10px; }
 ::-webkit-scrollbar-thumb { background: var(--line); border-radius: 5px; border: 2px solid var(--paper); }
@@ -220,6 +220,13 @@ fieldset { border: 0; padding: 0; margin: 0 0 12px; }
 @media (hover: none) { .tb-griff, .tb-weg { opacity: 1; } .tb-griff { width: 28px; height: 28px; right: -12px; bottom: -12px; } }
 .dbstrich { position: absolute; height: 3px; border-radius: 2px; background: var(--accent); pointer-events: none; }
 .toolreihe select[data-kapitel] { width: 170px; }
+.farbwahl { position: relative; display: inline-flex; }
+.farbfeld { position: absolute; z-index: 20; top: calc(100% + 6px); left: 0; display: grid; gap: 2px; padding: 6px; background: var(--surface); border: 1px solid var(--line); border-radius: 8px; box-shadow: 0 6px 20px rgba(23, 24, 28, .14); }
+.farbfeld[hidden] { display: none; }
+.farbfeld button { display: flex; align-items: center; gap: 9px; min-height: 36px; border-color: transparent; text-align: left; white-space: nowrap; }
+.farbfeld button:hover { background: var(--paper); }
+.farbfeld i { width: 16px; height: 16px; border-radius: 50%; border: 1px solid transparent; }
+.farbfeld button:last-child i { border-color: var(--ink2); }
 
 .weiter { display: flex; justify-content: space-between; gap: 24px; margin-top: 64px; padding-top: 18px; border-top: 1px solid var(--line); font: 14px/1.3 var(--sans); }
 .weiter a { color: var(--ink); text-decoration: none; font-weight: 600; max-width: 48%; }

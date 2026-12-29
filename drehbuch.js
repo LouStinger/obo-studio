@@ -1,13 +1,17 @@
 'use strict';
 /* OBO-Studio, Drehbuch: der ganze Text in einem Fenster, immer beschreibbar. Je Kapitel ein Textblock.
    Quelle ist die Drehbuch-Datei. Kapitel beginnen mit „## 4. TITEL“, die Titel gehören der Zeitleiste.
-   Absätze trennt eine Leerzeile, **fett**, *kursiv*. Ein Bild steht als eigener Absatz: ![60](bild:kennung),
+   Absätze trennt eine Leerzeile, **fett**, *kursiv*, <rot>farbig</rot>. Ein Bild steht als eigener Absatz: ![60](bild:kennung),
    die Zahl ist seine Breite in Prozent. Absätze, die niemand anfasst, gehen Zeichen für Zeichen unverändert zurück in die Datei. */
 (() => {
   const { esc, DOK } = OBO;
   const BREIT = 50;                                             // Bildbreite, wenn keine angegeben ist
   const MARKE = /!\[([^\]]*)\]\(bild:([a-z0-9]+)\)/g;
   const leer = l => !l.trim();
+  /* Farben stehen in der Datei als <rot>…</rot> (Namen: OBO.FARBEN), auf der Seite als <font color>, wie der Browser sie selbst setzt */
+  const FN = Object.keys(OBO.FARBEN).join('|');
+  const STUECK = new RegExp(`(\\\\\\*|\\\\</?(?:${FN})>|</?(?:${FN})>|\\*{1,3})`), FTAG = new RegExp(`^<(/?)(${FN})>$`), FTEXT = new RegExp(`</?(?:${FN})>`, 'g');
+  const farbName = n => { const c = (n.getAttribute('color') || '').toLowerCase(); return Object.keys(OBO.FARBEN).find(f => OBO.FARBEN[f][0] === c) || ''; };
 
   /* ---------- Datei in Kapitel teilen und wieder zusammensetzen ---------- */
   function teile() {
@@ -31,13 +35,15 @@
 
   /* ---------- Text zu HTML ---------- */
   function zuHtml(zeile) {
-    const stuecke = zeile.trimEnd().split(/(\\\*|\*{1,3})/);
-    let b = false, i = false, h = '';
+    const stuecke = zeile.trimEnd().split(STUECK);
+    let b = false, i = false, f = '', schief = false, h = '';
     for (const s of stuecke) {
+      const m = s && s.match(FTAG);
+      if (m) { if (m[1] ? f !== m[2] : f) schief = true; f = m[1] ? '' : m[2]; continue; }
       if (s === '**') b = !b; else if (s === '*') i = !i; else if (s === '***') { b = !b; i = !i; }
-      else if (s) { const t = esc(s === '\\*' ? '*' : s), k = i ? `<i>${t}</i>` : t; h += b ? `<b>${k}</b>` : k; }
+      else if (s) { const t = esc(/^\\[*<]/.test(s) ? s.slice(1) : s), k = i ? `<i>${t}</i>` : t, d = b ? `<b>${k}</b>` : k; h += f ? `<font color="${OBO.FARBEN[f][0]}">${d}</font>` : d; }
     }
-    return b || i ? esc(zeile.trimEnd()) : h;                   // Sternchen gehen nicht auf: so zeigen, wie es dasteht
+    return b || i || f || schief ? esc(zeile.trimEnd()) : h;    // Auszeichnung geht nicht auf: so zeigen, wie es dasteht
   }
   const istOrt = t => /^[^a-zäöüß,.]{4,}([,.] .*)?:$/.test(t) && /[A-ZÄÖÜ]/.test(t);
   const faerbe = p => p.classList.toggle('ort', istOrt((p.innerText || p.textContent).split('\n')[0].trim()));
@@ -45,7 +51,7 @@
     const p = document.createElement('p');
     p.innerHTML = zeilen.map(zuHtml).join('<br>') || '<br>';
     p._roh = zeilen.join('\n').trimEnd(); p._html = p.innerHTML;
-    if (istOrt(zeilen[0].replace(/\*\*/g, '').trim())) p.className = 'ort';
+    if (istOrt(OBO.ohneFarben(zeilen[0]).replace(/\*\*/g, '').trim())) p.className = 'ort';
     return p;
   }
   function bildEl(id, breite) {
@@ -85,20 +91,24 @@
     const s = [];
     lauf.forEach(r => {                                         // Leerraum am Rand gehört nicht in die Auszeichnung
       const [, v, k, n] = r.t.match(/^(\s*)([\s\S]*?)(\s*)$/);
-      [[v, false, false], [k, r.b, r.i], [n, false, false]].forEach(([t, b, i]) => {
+      [[v, false, false, ''], [k, r.b, r.i, r.f], [n, false, false, '']].forEach(([t, b, i, f]) => {
         if (!t) return;
         const l = s[s.length - 1];
-        if (l && l.b === b && l.i === i) l.t += t; else s.push({ t, b, i });
+        if (l && l.b === b && l.i === i && l.f === f) l.t += t; else s.push({ t, b, i, f });
       });
     });
     for (let j = s.length - 2; j > 0; j--) {                    // fett, Leerzeichen, fett: ein Stück
       const v = s[j - 1], n = s[j + 1];
-      if (v && n && leer(s[j].t) && v.b === n.b && v.i === n.i) { v.t += s[j].t + n.t; s.splice(j, 2); }
+      if (v && n && leer(s[j].t) && v.b === n.b && v.i === n.i && v.f === n.f) { v.t += s[j].t + n.t; s.splice(j, 2); }
     }
-    let b = false, i = false, h = '';
-    const wechsel = (nb, ni) => { h += '*'.repeat((nb !== b ? 2 : 0) + (ni !== i ? 1 : 0)); b = nb; i = ni; };
-    s.forEach(x => { wechsel(x.b, x.i); h += x.t.replace(/\*/g, '\\*'); });
-    wechsel(false, false);
+    let b = false, i = false, f = '', h = '';
+    const wechsel = (nb, ni, nf) => {                           // die Farbe liegt außen, fett und kursiv darin
+      if (nf !== f) { stern(false, false); h += (f ? `</${f}>` : '') + (nf ? `<${nf}>` : ''); f = nf; }
+      stern(nb, ni);
+    };
+    const stern = (nb, ni) => { h += '*'.repeat((nb !== b ? 2 : 0) + (ni !== i ? 1 : 0)); b = nb; i = ni; };
+    s.forEach(x => { wechsel(x.b, x.i, x.f); h += x.t.replace(/\*/g, '\\*').replace(FTEXT, '\\$&'); });
+    wechsel(false, false, '');
     return h.trim().replace(/^#{1,6}\s+/, '');                  // Überschriften macht nur die Zeitleiste
   }
   function lese(wurzel, fremd = false) {
@@ -109,10 +119,10 @@
       zeilen.forEach(z => { const t = zeileZuText(z); if (t) lauf.push(t); else ab(); });
       ab(); zeilen = [[]];
     };
-    const geh = (n, b, i) => {
+    const geh = (n, b, i, f) => {
       if (n.nodeType === 3) {
         const t = n.data.replace(/\u200b/g, '').replace(/\u00a0/g, ' ');
-        (fremd ? [t.replace(/\s+/g, ' ')] : t.split('\n')).forEach((x, j) => { if (j) zeilen.push([]); if (x) zeilen[zeilen.length - 1].push({ t: x, b, i }); });
+        (fremd ? [t.replace(/\s+/g, ' ')] : t.split('\n')).forEach((x, j) => { if (j) zeilen.push([]); if (x) zeilen[zeilen.length - 1].push({ t: x, b, i, f }); });
         return;
       }
       if (n.nodeType !== 1 || /^(STYLE|SCRIPT|TITLE|META|BUTTON)$/.test(n.tagName)) return;
@@ -122,13 +132,14 @@
       const g = n.style.fontWeight, block = n !== wurzel && BLOCK.test(n.tagName);
       if (/^(B|STRONG)$/.test(n.tagName)) b = true;
       if (/^(I|EM)$/.test(n.tagName)) i = true;
+      if (n.tagName === 'FONT' && n.hasAttribute('color')) f = farbName(n);
       if (g === 'normal' || (+g && +g < 600)) b = false; else if (fremd && (g === 'bold' || +g >= 600)) b = true;
       if (n.style.fontStyle === 'normal') i = false; else if (fremd && n.style.fontStyle === 'italic') i = true;
       if (block) zu();
-      n.childNodes.forEach(k => geh(k, b, i));
+      n.childNodes.forEach(k => geh(k, b, i, f));
       if (block) zu();
     };
-    geh(wurzel, false, false); zu();
+    geh(wurzel, false, false, ''); zu();
     return aus.join('\n\n');
   }
 
@@ -141,10 +152,13 @@
   tools.className = 'toolreihe';
   tools.innerHTML = `<select data-kapitel aria-label="Zum Kapitel"></select>
     <button data-fett aria-pressed="false" title="Markierten Text fett setzen (Cmd+B)"><b>Fett</b></button>
+    <button data-kursiv aria-pressed="false" title="Markierten Text kursiv setzen (Cmd+I)"><i>Kursiv</i></button>
+    <span class="farbwahl"><button data-farbe aria-expanded="false" title="Markierten Text färben">Farbe</button><span class="farbfeld" hidden>${
+      Object.entries(OBO.FARBEN).map(([k, [c, n]]) => `<button data-f="${k}"><i style="background:${c}"></i>${n}</button>`).join('')}<button data-f=""><i></i>Ohne Farbe</button></span></span>
     <button data-hoch title="Bild vom Gerät an die Schreibstelle setzen">Bild hochladen</button>
     <button data-bib title="Vorhandenes Bild an die Schreibstelle setzen">Bibliothek</button>
     <button data-kopie title="Ganzes Drehbuch für Google Docs kopieren">Kopieren</button>`;
-  const wahl = tools.querySelector('[data-kapitel]'), fett = tools.querySelector('[data-fett]');
+  const wahl = tools.querySelector('[data-kapitel]'), fett = tools.querySelector('[data-fett]'), kursiv = tools.querySelector('[data-kursiv]'), farbKnopf = tools.querySelector('[data-farbe]'), farbFeld = tools.querySelector('.farbfeld');
   let T = [], wartet = null, timer = 0, rollt = 0, gezeichnet = false;
   let schritt = { t: null, anfang: 0, ende: 0 };                // zusammenhängendes Schreiben ist ein Schritt für „Rückgängig“
   let bildSchritt = false;                                      // zuletzt ein Bild geändert: Cmd+Z geht dann über „Rückgängig“
@@ -239,20 +253,27 @@
   function faerbeRede(feld) {
     if (farbe) (feld._rede || []).forEach(x => farbe.delete(x));
     const teil = []; let text = '';                             // ein Text für das ganze Kapitel, dazu wo jedes Stück steht
-    const geh = (n, fett) => {
-      if (n.nodeType === 3) { teil.push({ n, a: text.length, fett }); text += n.data; return; }
+    const geh = (n, fett, bunt) => {
+      if (n.nodeType === 3) { teil.push({ n, a: text.length, fett, bunt }); text += n.data; return; }
       if (n.nodeType !== 1 || n.classList.contains('tb')) return;
       if (n.tagName === 'BR') { text += '\n'; return; }
       const g = n.style.fontWeight;
       if (/^(B|STRONG)$/.test(n.tagName)) fett = true;
       if (g === 'normal' || (+g && +g < 600)) fett = false;
-      n.childNodes.forEach(k => geh(k, fett));
+      if (n.tagName === 'FONT' && n.hasAttribute('color')) bunt = !!farbName(n);
+      n.childNodes.forEach(k => geh(k, fett, bunt));
       if (/^(P|DIV)$/.test(n.tagName)) text += '\u2029';
     };
-    geh(feld, false);
+    geh(feld, false, false);
     const bei = (i, ende) => teil.find(t => ende ? i > t.a && i <= t.a + t.n.length : i >= t.a && i < t.a + t.n.length);
     const alleFett = (a, b) => teil.every(t => t.fett || t.a >= b || t.a + t.n.length <= a || !text.slice(Math.max(a, t.a), Math.min(b, t.a + t.n.length)).trim());
-    const neu = [], male = (a, b) => {
+    const neu = [], male = (a, b) => {                          // selbst gefärbte Stellen behalten ihre Farbe
+      const x = teil.find(t => t.bunt && t.n.length && t.a < b && t.a + t.n.length > a);
+      if (!x) return streiche(a, b);
+      if (x.a > a) streiche(a, x.a);
+      if (x.a + x.n.length < b) male(x.a + x.n.length, b);
+    };
+    const streiche = (a, b) => {
       const x = bei(a), y = bei(b, true); if (!x || !y) return;
       const r = document.createRange(); r.setStart(x.n, a - x.a); r.setEnd(y.n, b - y.a); neu.push(r); if (farbe) farbe.add(r);
     };
@@ -290,7 +311,7 @@
     const r = s.getRangeAt(0), n = r.endContainer.nodeType === 1 ? r.endContainer : r.endContainer.parentElement;
     const feld = n && n.closest('.feldtext'); if (!feld || !blatt.contains(feld)) return;
     merkStelle = r.cloneRange();
-    const an = document.queryCommandState('bold'); if (fett.getAttribute('aria-pressed') !== String(an)) fett.setAttribute('aria-pressed', an);
+    [[fett, 'bold'], [kursiv, 'italic']].forEach(([k, c]) => { const an = String(document.queryCommandState(c)); if (k.getAttribute('aria-pressed') !== an) k.setAttribute('aria-pressed', an); });
   });
   /* Wohin kommt ein Bild? Hinter den Absatz mit dem Cursor, sonst dorthin, wo gerade gelesen wird. */
   function schreibstelle() {
@@ -328,8 +349,8 @@
     const t = teilVon(feld); vormerken(t);
     if (bildSchritt) { bildSchritt = false; schritt.t = null; }
   });
-  blatt.addEventListener('beforeinput', e => {                  // gespeichert werden nur fett und kursiv
-    if (/^format(?!Bold|Italic|Remove)/.test(e.inputType)) e.preventDefault();
+  blatt.addEventListener('beforeinput', e => {                  // gespeichert werden nur fett, kursiv und die eigenen Farben
+    if (/^format(?!Bold|Italic|Remove|FontColor)/.test(e.inputType)) e.preventDefault();
   });
   blatt.addEventListener('keydown', e => {
     if (e.target.tagName === 'INPUT') { if (e.key === 'Enter') { e.preventDefault(); e.target.blur(); } return; }
@@ -400,19 +421,28 @@
 
   /* ---------- Werkzeuge ---------- */
   tools.addEventListener('mousedown', e => { if (e.target.closest('button')) e.preventDefault(); });   // Markierung im Text behalten
+  function zeichneAus(befehl, wert = null) {
+    if (!merkStelle || !blatt.contains(merkStelle.endContainer)) return OBO.melde('Erst Text im Drehbuch markieren.');
+    const s = getSelection();
+    if (!s.rangeCount || !blatt.contains(s.anchorNode)) { teilVon(merkStelle.endContainer).feld.focus({ preventScroll: true }); s.removeAllRanges(); s.addRange(merkStelle); }
+    if (befehl === 'foreColor' && s.isCollapsed) return OBO.melde('Erst Text markieren, dann die Farbe wählen.');
+    document.execCommand(befehl, false, wert);
+  }
+  const farbAuf = auf => { farbFeld.hidden = !auf; farbKnopf.setAttribute('aria-expanded', auf); };
+  document.addEventListener('pointerdown', e => { if (!farbFeld.hidden && !e.target.closest('.farbwahl')) farbAuf(false); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && !farbFeld.hidden) farbAuf(false); });
   tools.addEventListener('click', async e => {
     const z = s => e.target.closest(s);
-    if (z('[data-fett]')) {
-      if (!merkStelle || !blatt.contains(merkStelle.endContainer)) return OBO.melde('Erst Text markieren, dann „Fett“.');
-      const s = getSelection();
-      if (!s.rangeCount || !blatt.contains(s.anchorNode)) { teilVon(merkStelle.endContainer).feld.focus({ preventScroll: true }); s.removeAllRanges(); s.addRange(merkStelle); }
-      document.execCommand('bold');
-    } else if (z('[data-hoch]') || z('[data-bib]')) {
+    if (z('[data-fett]')) zeichneAus('bold');
+    else if (z('[data-kursiv]')) zeichneAus('italic');
+    else if (z('[data-farbe]')) farbAuf(farbFeld.hidden);
+    else if (z('[data-f]')) { const f = z('[data-f]').dataset.f; farbAuf(false); zeichneAus('foreColor', f ? OBO.FARBEN[f][0] : '#17181c'); }
+    else if (z('[data-hoch]') || z('[data-bib]')) {
       const s = schreibstelle();
       setzeBilder(s, await (z('[data-hoch]') ? OBO.bild.waehle() : OBO.bild.hinzu()));
     } else if (z('[data-kopie]')) {
       sichere();
-      const md = DOK.drehbuch.text, ok = await OBO.kopiere(OBO.mdZuHtml(md), OBO.ohneBilder(md));
+      const md = DOK.drehbuch.text, ok = await OBO.kopiere(OBO.mitFarben(OBO.mdZuHtml(md)), OBO.ohneFarben(OBO.ohneBilder(md)));
       OBO.melde(ok ? 'Drehbuch kopiert. In Google Docs mit Cmd+V einfügen.' : 'Kopieren hat nicht geklappt.');
     }
   });
@@ -438,7 +468,7 @@
       if (t) rolleZu(t); else { root.scrollTop = zurueck; zeigeOrt(); }
     },
     neu(grund) { if (grund === 'bild') return; sichere(); gleicheAb(); if (grund === 'zurueck') { schritt.t = null; bildSchritt = false; } },
-    verlasse() { if (blatt.contains(document.activeElement)) document.activeElement.blur(); sichere(); },
+    verlasse() { farbAuf(false); if (blatt.contains(document.activeElement)) document.activeElement.blur(); sichere(); },
     vorZurueck() { sichere(); return false; },
   };
 })();
