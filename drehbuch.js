@@ -45,7 +45,7 @@
     const p = document.createElement('p');
     p.innerHTML = zeilen.map(zuHtml).join('<br>') || '<br>';
     p._roh = zeilen.join('\n').trimEnd(); p._html = p.innerHTML;
-    if (istOrt(zeilen[0].trim())) p.className = 'ort';
+    if (istOrt(zeilen[0].replace(/\*\*/g, '').trim())) p.className = 'ort';
     return p;
   }
   function bildEl(id, breite) {
@@ -218,14 +218,26 @@
 
   /* ---------- Was auf der Seite steht: Rede und Erzählertext in Violett ----------
      Fett ein Name mit Doppelpunkt am Zeilenanfang, dahinter Text in Anführungszeichen: beides wird gefärbt, bis die Anführung zugeht.
-     Gefärbt wird über die Hervorhebungen des Browsers. Der Text und die Datei bleiben unberührt, der Cursor auch. */
-  const farbe = window.Highlight && CSS.highlights ? new Highlight() : null;
+     Gefärbt wird über die Hervorhebungen des Browsers. Der Text und die Datei bleiben unberührt, der Cursor auch.
+     Kennt der Browser die nicht (iPad vor 17.2), liegt eine Farbfläche über den Stellen, die nur die schwarze Schrift umfärbt (Klasse „folie“). */
+  const farbe = window.Highlight && window.CSS && CSS.highlights ? new Highlight() : null;
   if (farbe) CSS.highlights.set('rede', farbe);
   const ZU = { '„': '“”"', '“': '”"', '"': '"', '»': '«', '«': '»' };
   const NAME = /(^|[\n\u2029])([^\S\n\u2029]*)([^:„“”"»«()\n\u2029]{1,60}?)[^\S\n\u2029]*(?:\([^)\n\u2029]*\)[^\S\n\u2029]*)?:/g;
+  const SVG = 'http://www.w3.org/2000/svg';
+  const waechter = farbe ? null : new ResizeObserver(es => es.forEach(e => legeFolie(e.target)));   // neuer Umbruch, Bild geladen, Seite wieder da
+  function legeFolie(feld) {
+    if (!feld.isConnected) return;
+    let s = feld.nextElementSibling;
+    if (!s) { s = document.createElementNS(SVG, 'svg'); s.setAttribute('class', 'folie'); s.setAttribute('aria-hidden', 'true'); s.append(document.createElementNS(SVG, 'path')); feld.after(s); }
+    const f = feld.getBoundingClientRect(), n = x => Math.round(x * 10) / 10;
+    let d = '';
+    (feld._rede || []).forEach(x => { for (const r of x.getClientRects()) if (r.width) d += `M${n(r.left - f.left)} ${n(r.top - f.top)}h${n(r.width)}v${n(r.height)}h${n(-r.width)}z`; });
+    s.style.height = f.height + 'px';
+    if (s.firstChild.getAttribute('d') !== d) s.firstChild.setAttribute('d', d);
+  }
   function faerbeRede(feld) {
-    if (!farbe) return;
-    (feld._rede || []).forEach(x => farbe.delete(x));
+    if (farbe) (feld._rede || []).forEach(x => farbe.delete(x));
     const teil = []; let text = '';                             // ein Text für das ganze Kapitel, dazu wo jedes Stück steht
     const geh = (n, fett) => {
       if (n.nodeType === 3) { teil.push({ n, a: text.length, fett }); text += n.data; return; }
@@ -242,7 +254,7 @@
     const alleFett = (a, b) => teil.every(t => t.fett || t.a >= b || t.a + t.n.length <= a || !text.slice(Math.max(a, t.a), Math.min(b, t.a + t.n.length)).trim());
     const neu = [], male = (a, b) => {
       const x = bei(a), y = bei(b, true); if (!x || !y) return;
-      const r = document.createRange(); r.setStart(x.n, a - x.a); r.setEnd(y.n, b - y.a); neu.push(r); farbe.add(r);
+      const r = document.createRange(); r.setStart(x.n, a - x.a); r.setEnd(y.n, b - y.a); neu.push(r); if (farbe) farbe.add(r);
     };
     NAME.lastIndex = 0;
     for (let m; (m = NAME.exec(text));) {
@@ -264,6 +276,7 @@
       NAME.lastIndex = Math.max(punkt - 1, i - 1);
     }
     feld._rede = neu;
+    if (!farbe) { legeFolie(feld); waechter.observe(feld); }
   }
   let malT = 0; const malen = new Set();
   function maleBald(feld) { malen.add(feld); if (!malT) malT = setTimeout(() => { malT = 0; malen.forEach(faerbeRede); malen.clear(); }, 150); }
