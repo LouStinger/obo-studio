@@ -209,7 +209,8 @@ fieldset { border: 0; padding: 0; margin: 0 0 12px; }
 /* Violett ist im Drehbuch, was auf der Seite steht: Sprecher, Rede, Erzählertext (fester Wert, Variablen gelten hier nicht überall) */
 ::highlight(rede) { color: #5B40B8; }
 .folie { position: absolute; left: 0; bottom: 56px; width: 100%; fill: #5B40B8; mix-blend-mode: screen; pointer-events: none; }   /* Ersatz für ältere Browser: macht Schwarz violett, Weiß bleibt weiß */
-.feldtext p.ort { margin-top: 1.9em; color: var(--ink2); font-family: var(--sans); font-size: 14px; letter-spacing: .08em; }
+.feldtext p.ort { margin-top: 1.55em; }                          /* Szene: Schrift wie der übrige Text, nur die Titelzeile fett */
+.feldtext p.ort::first-line { font-weight: 700; }
 .feldtext p.ort:first-child { margin-top: 0; }
 .tb { position: relative; min-width: 60px; max-width: 100%; margin: 1.1em 0 1.3em; user-select: none; -webkit-user-select: none; }
 .tb img.bild { width: 100%; }
@@ -395,7 +396,7 @@ button:disabled { opacity: .45; cursor: default; }
   .tx { grid-template-columns: 1fr; grid-template-rows: auto minmax(0, 1fr); }
   .seitenliste { display: flex; gap: 4px; overflow-x: auto; padding: 8px 12px; border-right: 0; border-bottom: 1px solid var(--line); }
   .seitenliste a { white-space: nowrap; } .seitenliste .w { display: none; }
-  .lesen { padding: 0 18px; } .db { padding: 0 18px; } .dbkap header { font-size: 22px; }
+  .lesen { padding: 0 18px; } .db { padding: 0 18px; } .feldtext p.ort:not(:has(br)) { font-weight: 700; } .dbkap header { font-size: 22px; }
   .bib { grid-template-columns: 1fr; grid-template-rows: auto minmax(0, 1fr); }
   .bibnav { align-items: center; } .bibnav h3 { display: none; } .bibnav .neu { width: auto; margin: 0; white-space: nowrap; }
   .tagliste { flex-wrap: nowrap; padding: 0; } .tagliste button { white-space: nowrap; } .tagliste p { display: none; }
