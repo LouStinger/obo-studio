@@ -45,7 +45,7 @@
     }
     return b || i || f || schief ? esc(zeile.trimEnd()) : h;    // Auszeichnung geht nicht auf: so zeigen, wie es dasteht
   }
-  const istOrt = t => /^[^a-zäöüß,.]{4,}([,.] .*)?:$/.test(t) && /[A-ZÄÖÜ]/.test(t);
+  const istOrt = t => /^[^a-zäöüß,.]{2,}([,.] .*)?:$/.test(t) && /[A-ZÄÖÜ]/.test(t);
   const faerbe = p => p.classList.toggle('ort', istOrt((p.innerText || p.textContent).split('\n')[0].trim()));
   function absatz(zeilen) {
     const p = document.createElement('p');
