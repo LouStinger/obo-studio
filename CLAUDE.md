@@ -16,7 +16,7 @@ Schreibwerkzeug im Browser für ein Buchprojekt: Zeitleiste, Grundregeln, Drehbu
 - `kern.js`: Lager (GitHub-Schnittstelle), Anmeldung, Laden, Speichern, Konflikte, Rückgängig, Seitenwechsel, eigene Dialoge (`OBO.frage`).
 - `bilder.js`: Bilder verkleinern und hochladen, Großansicht, Auswahlfenster, Bibliothek.
 - `zeitachse.js`: Zeitleiste (Zeitachse oben, darunter je Kapitel ein Block nur mit Überschrift). Klick öffnet das Kapitel im Drehbuch, „Ändern“ die Angaben zum Kapitel. Unterpunkte im Abriss zeigt sie bewusst nicht, reicht sie aber unverändert durch.
-- `text.js`: Grundregeln, absatzweise bearbeiten.
+- `text.js`: Grundregeln, absatzweise bearbeiten. In der Figurentabelle (erste Spalte „Figur“) hat jede Zeile ein Vorschaubild; ein Klick öffnet die Großansicht und blättert durch alle Figuren mit Bild.
 - `drehbuch.js`: Drehbuch, alles in einem Schreibfenster (`contenteditable`, ein Feld je Kapitel). Unberührte Absätze gehen Zeichen für Zeichen unverändert zurück in die Datei. Fetter Name mit Doppelpunkt und die Rede in Anführungszeichen erscheinen violett (`faerbeRede`): nur Anzeige, nichts davon steht in der Datei. Neue Browser färben über CSS Custom Highlight, ältere (iPad vor 17.2) über eine Farbfläche je Kapitel (`legeFolie`). Farben, die der Nutzer selbst setzt, stehen als `<rot>…</rot>` in der Datei (`OBO.FARBEN` in `kern.js`) und haben Vorrang vor dem Violett. Bei Änderungen beide Wege testen, den zweiten mit entferntem `window.Highlight`.
 - `online.json`: wo die Inhalte liegen (Besitzer, Repository, Zweig, Pfade).
 - `test/attrappe.py`: nachgebautes GitHub zum Testen.

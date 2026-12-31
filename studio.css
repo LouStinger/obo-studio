@@ -293,6 +293,11 @@ span.bild.fehlt { display: block; width: 100%; min-width: 48px; aspect-ratio: 4 
 .blatt td .schiene .sb img { height: 76px; }
 .blatt td > .plusbild { position: static; display: block; margin-top: 6px; }
 .blatt tr:hover td > .plusbild, .blatt tr:hover .schiene > .plusbild { opacity: 1; }
+.fig { display: block; width: 96px; height: 96px; margin: 2px 0 8px; }
+.fig .bild { width: 100%; height: 100%; object-fit: cover; object-position: 50% 25%; }
+.leer-fig { padding: 0; border-style: dashed; background: var(--paper); color: var(--ink2); font: 600 12px/1.4 var(--sans); }
+.leer-fig::before { content: "+ "; }
+.leer-fig:hover { color: var(--accent); border-color: var(--accent); }
 .blatt tr.faellt td { background: #FBF9FF; }
 
 /* Fenster: Rückfrage, Großansicht, Bild hinzufügen */
@@ -319,6 +324,10 @@ dialog::backdrop { background: rgba(23, 24, 28, .5); }
 .lb-seite { overflow: auto; padding: 58px 18px 20px; background: var(--paper); }
 .lb-zu { position: absolute; top: 14px; right: 18px; }
 .lb-seite .feld input[type=text], .lb-seite .feld textarea, .lb-seite .feld select { background: var(--surface); }
+.lb-titel { margin: 0 0 16px; font: 700 22px/1.2 var(--display); letter-spacing: .02em; }
+.lb-feld { margin: 0 0 14px; }
+.lb-feld span { font-size: 12px; font-weight: 600; color: var(--ink2); }
+.lb-feld p { margin: 2px 0 0; font-size: 14.5px; line-height: 1.5; }
 .chips { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; }
 .chip { display: inline-flex; align-items: center; gap: 1px; padding: 2px 3px 2px 7px; border-radius: 4px; background: var(--accent-soft); color: #3B2A80;
   font: 600 12.5px/1.4 var(--sans); letter-spacing: 0; }

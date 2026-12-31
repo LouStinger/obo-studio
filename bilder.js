@@ -109,9 +109,9 @@
     if (schlecht) OBO.melde(schlecht === 1 ? 'Ein Bild konnte der Browser nicht lesen.' : `${schlecht} Bilder konnte der Browser nicht lesen.`, 6000);
     return ids;
   }
-  function waehle(opt) {
+  function waehle(opt = {}) {           // opt.eins: nur ein Bild
     return new Promise(fertig => {
-      const ein = document.createElement('input'); ein.type = 'file'; ein.accept = 'image/*'; ein.multiple = true;
+      const ein = document.createElement('input'); ein.type = 'file'; ein.accept = 'image/*'; ein.multiple = !opt.eins;
       ein.onchange = async () => fertig(ein.files.length ? await nimm(ein.files, opt) : []);
       ein.oncancel = () => fertig([]);
       ein.click();
@@ -190,7 +190,9 @@
     return true;
   }
 
-  /* ---------- Großansicht ---------- */
+  /* ---------- Großansicht ----------
+     ktx.karten (Figuren): zu jedem Bild { titel, text }. Statt der Bildangaben steht dann das daneben,
+     und ktx.tausche / ktx.entferne bekommen die Karte. */
   let lb = null;
   function gross(ids, start = 0, ktx = {}) {
     ids = ids.filter(id => B()[id]); if (!ids.length) return;
@@ -215,6 +217,12 @@
       adresse(id, 'gross').then(u => { if (u && lb === meins && meins.ids[meins.i] === id) { img.src = u; img.classList.remove('vorlaeufig'); } });
       d.querySelector('.lb-zahl').textContent = meins.ids.length > 1 ? `${meins.i + 1} von ${meins.ids.length}` : '';
       d.querySelectorAll('.lb-nav').forEach(k => { k.hidden = meins.ids.length < 2; });
+      if (ktx.karten) {
+        const k = ktx.karten[meins.i];
+        seite.innerHTML = `<h2 class="lb-titel">${esc(k.titel)}</h2>${k.text}<div class="knoepfe"><button data-tausch>Anderes Bild</button><button data-ab>Bild abnehmen</button></div>`;
+        seite.scrollTop = 0;
+        return;
+      }
       const orte = nutzung().orte.get(id) || [], wahl = b.inspire ? (b.ordner || '·') : '';
       seite.innerHTML = `<label class="feld"><span>Name</span><input type="text" autocomplete="off" data-f="name" value="${esc(b.name || '')}"></label>
         <label class="feld"><span>Notiz</span><textarea rows="2" autocomplete="off" data-f="notiz">${esc(b.notiz || '')}</textarea></label>
@@ -239,6 +247,17 @@
       if (z('a')) return zu();
       if ((el = z('[data-schritt]'))) return schritt(+el.dataset.schritt);
       if ((el = z('[data-tagweg]'))) { b.tags = b.tags.filter(t => t !== el.dataset.tagweg); OBO.setzeBilder(); meins.geaendert = true; return zeig(); }
+      if (ktx.karten && z('[data-tausch]')) {
+        const k = ktx.karten[meins.i], neu = await ktx.tausche(k);
+        if (neu && lb === meins) { meins.ids[ktx.karten.indexOf(k)] = neu; zeig(); }
+        return;
+      }
+      if (ktx.karten && z('[data-ab]')) {
+        if (!ktx.entferne(ktx.karten[meins.i])) return;
+        ktx.karten.splice(meins.i, 1); meins.ids.splice(meins.i, 1);
+        if (!meins.ids.length) return zu();
+        meins.i = Math.min(meins.i, meins.ids.length - 1); return zeig();
+      }
       if (z('[data-ab]')) { ktx.entferne(id); return weg(id); }
       if (z('[data-zuerst]')) { ktx.zuerst(id); meins.ids = [id, ...meins.ids.filter(x => x !== id)]; meins.i = 0; return zeig(); }
       if (z('[data-loesche]') && await loesche([id])) { meins.geaendert = true; weg(id); }
@@ -300,7 +319,7 @@
       d.innerHTML = `<div class="wf-kopf"><h2>Bild hinzufügen</h2><input type="search" placeholder="Suchen: Name, Tag, Ordner" aria-label="Suchen">
           <button class="haupt" data-hoch>Vom Gerät hochladen</button><button data-zu>Abbrechen</button></div>
         <div class="wf-tags"></div><div class="wf-liste"><div class="kacheln"></div></div>
-        <div class="wf-fuss"><span class="wf-zahl">Bilder anklicken oder neue in dieses Fenster ziehen.</span><button class="haupt" data-ok disabled>Übernehmen</button></div>`;
+        <div class="wf-fuss"><span class="wf-zahl">${opt.eins ? 'Bild anklicken oder ein neues' : 'Bilder anklicken oder neue'} in dieses Fenster ziehen.</span><button class="haupt" data-ok disabled>Übernehmen</button></div>`;
       document.body.appendChild(d);
       const wahl = [], tags = new Set(), raster = d.querySelector('.kacheln'), feld = d.querySelector('input');
       let ergebnis = [];
@@ -316,9 +335,9 @@
         const z = s => e.target.closest(s); let el;
         if (e.target === d || z('[data-zu]')) return ende([]);
         if (z('[data-ok]')) return ende(wahl);
-        if (z('[data-hoch]')) { const neu = await waehle(opt); if (neu.length) ende([...wahl, ...neu]); return; }
+        if (z('[data-hoch]')) { const neu = await waehle(opt); if (neu.length) ende(opt.eins ? neu : [...wahl, ...neu]); return; }
         if ((el = z('[data-tag]'))) { tags.has(el.dataset.tag) ? tags.delete(el.dataset.tag) : tags.add(el.dataset.tag); return zeichne(); }
-        if ((el = z('.kachel'))) { const id = el.dataset.id, i = wahl.indexOf(id); if (i < 0) wahl.push(id); else wahl.splice(i, 1); zeichne(); }
+        if ((el = z('.kachel'))) { const id = el.dataset.id, i = wahl.indexOf(id); if (i >= 0) wahl.splice(i, 1); else { if (opt.eins) wahl.length = 0; wahl.push(id); } zeichne(); }
       });
       d.addEventListener('dblclick', e => { const el = e.target.closest('.kachel'); if (el) ende([el.dataset.id]); });
       d.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.classList.contains('kachel')) { e.preventDefault(); e.target.click(); } });
@@ -327,7 +346,7 @@
       d.addEventListener('drop', async e => {
         if (!e.dataTransfer.files.length) return;
         e.preventDefault(); e.stopPropagation();
-        const neu = await nimm(e.dataTransfer.files, opt); if (neu.length) ende([...wahl, ...neu]);
+        const neu = await nimm(opt.eins ? [...e.dataTransfer.files].filter(istBild).slice(0, 1) : e.dataTransfer.files, opt); if (neu.length) ende(opt.eins ? neu : [...wahl, ...neu]);
       });
       d.addEventListener('close', () => { d.remove(); fertig(ergebnis); });
       zeichne(); d.showModal();

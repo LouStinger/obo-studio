@@ -2,12 +2,17 @@
 /* OBO-Studio, Grundregeln: lesen in Unterseiten, Absatz für Absatz bearbeiten.
    Quelle ist OBO-Abriss.md ohne die Handlung. Bearbeitet wird immer der Rohtext eines Absatzes.
    Bilder hängen als Marke ![](bild:kennung) am Absatz: in der letzten Zeile oder in einer eigenen Zeile darunter.
-   Ein Absatz nur aus Marken ist eine Bildreihe im Text. */
+   Ein Absatz nur aus Marken ist eine Bildreihe im Text.
+   Figuren: In einer Tabelle, deren erste Spalte „Figur“ heißt, hat jede Zeile ein Vorschaubild, die erste Marke im ersten Eintrag. */
 (() => {
   const { esc, inline } = OBO;
   const INFOTEIL = '\n---\n\n## Neu in Fassung';
   const slug = OBO.slug;
   const nurMarken = l => OBO.bilderIn(l).length > 0 && !OBO.ohneBilder(l).trim();
+
+  const zellen = x => x.trim().replace(/^\||\|$/g, '').split('|').map(c => c.trim());
+  const istFiguren = kopf => OBO.plain(zellen(kopf)[0]).trim() === 'Figur';
+  const figurName = zeile => OBO.plain(zellen(zeile)[0]).trim();
 
   /* Dokument in Unterseiten teilen: der Teil vor der ersten Überschrift, dann je Überschrift 2 eine Seite */
   function gliedere(key) {
@@ -84,10 +89,17 @@
         } else if (u.typ === 'p' && roh.every(nurMarken)) {
           h += bilderAn ? `<div class="absatz nurbild" ${e}>${schiene}</div>` : '';
         } else if (u.typ === 'tab') {
-          const zellen = x => x.trim().replace(/^\||\|$/g, '').split('|').map(c => c.trim());
+          const figuren = bilderAn && istFiguren(l);
           h += `<div class="tabelle" ${e}><table><thead><tr>${zellen(l).map(c => `<th>${inline(c)}</th>`).join('')}</tr></thead><tbody>` +
             roh.slice(2).map((r, j) => {            // Bilder einer Tabellenzeile stehen unter dem ersten Eintrag (bei den Figuren: unter dem Namen)
               const zi = bilderAn ? OBO.bilderIn(r) : [];
+              if (figuren && figurName(r)) {        // das erste Bild ist das Vorschaubild, weitere stehen klein unter dem Namen
+                const name = esc(figurName(r)), mehr = zi.slice(1);
+                const fig = zi.length ? `<button class="sb fig" data-figur aria-label="${name}: Bild ansehen">${OBO.bild.html(zi[0])}</button>`
+                  : `<button class="fig leer-fig" data-figur aria-label="${name}: Bild hinzufügen">Bild</button>`;
+                const rest = mehr.length ? `<div class="schiene">${mehr.map((id, n) => `<button class="sb" data-bildnr="${n + 1}" aria-label="Bild ansehen">${OBO.bild.html(id)}</button>`).join('')}</div>` : '';
+                return `<tr data-zeile="${j + 2}">${zellen(r).map((c, ci) => `<td>${ci ? '' : fig}${inline(c)}${ci ? '' : rest}</td>`).join('')}</tr>`;
+              }
               const zs = zi.length ? `<div class="schiene">${zi.map((id, n) => `<button class="sb" data-bildnr="${n}" aria-label="Bild ansehen">${OBO.bild.html(id)}</button>`).join('')}${plus}</div>` : plus;
               return `<tr data-zeile="${j + 2}">${zellen(r).map((c, ci) => `<td>${inline(c)}${ci ? '' : zs}</td>`).join('')}</tr>`;
             }).join('') + '</tbody></table></div>';
@@ -225,6 +237,43 @@
         return [!neu.length && z[ort - 1] === '' && (z[ort + n] === '' || ort + n >= z.length) ? n + 1 : n, neu];
       });
     }
+    /* Vorschaubild einer Figur setzen, tauschen (id) oder abnehmen (null). Gesucht wird über den Namen im jetzigen Text,
+       denn bis ein Bild hochgeladen ist, kann sich die Datei geändert haben. Ist der Name nicht eindeutig, wird nichts geschrieben. */
+    function setzeFigur(name, id) {
+      if (ed && !schliesse(true)) return false;
+      const z = OBO.DOK[key].text.split('\n'), treffer = [];
+      let kopf = -1;
+      z.forEach((l, i) => {
+        if (!l.startsWith('|')) { kopf = -1; return; }
+        if (kopf < 0) kopf = i;
+        if (i > kopf + 1 && istFiguren(z[kopf]) && figurName(l) === name) treffer.push(i);
+      });
+      if (treffer.length !== 1) {
+        OBO.melde('Diese Figur ist im Text nicht eindeutig zu finden.' + (id ? ' Das Bild liegt in der Bibliothek.' : ''), 6000);
+        return false;
+      }
+      const teile = z[treffer[0]].split('|'), alt = OBO.bilderIn(teile[1])[0];
+      if (alt === id) return true;
+      const marke = /[ \t]*!\[[^\]]*\]\(bild:[^)]*\)/;
+      if (alt) teile[1] = teile[1].replace(marke, id ? ' ' + OBO.bildMarke(id) : '');
+      else if (id) teile[1] = ' ' + teile[1].trim() + ' ' + OBO.bildMarke(id) + ' ';
+      OBO.merken(); z[treffer[0]] = teile.join('|'); OBO.setze(key, z.join('\n')); zeichne();
+      return true;
+    }
+    async function holeFigur(name) {
+      const [id] = await OBO.bild.hinzu({ eins: true });
+      return id && setzeFigur(name, id) ? id : null;
+    }
+    /* Großansicht: durch alle Figuren mit Bild blättern */
+    function zeigeFigur(u, zeile) {
+      const roh = G.z.slice(u.a, u.b), kopf = zellen(roh[0]), name = figurName(roh[zeile]);
+      const karten = roh.slice(2).map((r, j) => ({ r, zeile: j + 2, id: OBO.bilderIn(r)[0] })).filter(k => k.id && OBO.verz.bilder[k.id])
+        .map(k => ({ id: k.id, zeile: k.zeile, titel: figurName(k.r),
+          text: zellen(k.r).slice(1).map((c, i) => c && c !== '–' ? `<div class="lb-feld"><span>${inline(kopf[i + 1] || '')}</span><p>${inline(c)}</p></div>` : '').join('') }));
+      const start = karten.findIndex(k => k.zeile === zeile);
+      if (start < 0) return void holeFigur(name);            // noch kein Bild, oder die Bilddatei gibt es nicht mehr
+      OBO.bild.gross(karten.map(k => k.id), start, { karten, tausche: k => holeFigur(k.titel), entferne: k => setzeFigur(k.titel, null) });
+    }
     let fallEl = null;
     const zeigeFall = el => { if (fallEl !== el) { if (fallEl) fallEl.classList.remove('faellt'); fallEl = el; if (el) el.classList.add('faellt'); } };
     const fallZiel = e => { const el = e.target.closest('tr[data-zeile], [data-e]'); return el && bilderAn && (el.tagName === 'TR' || E[+el.dataset.e].typ !== 'tab') ? el : null; };
@@ -241,12 +290,18 @@
       if (!el || !dateien.length) return;
       e.preventDefault(); e.stopPropagation();
       const anker = ankerAus(el);
+      if (anker.typ === 'tab' && istFiguren(anker.zeilen[0]) && figurName(anker.zeilen[anker.zeile])) {
+        const [id] = await OBO.bild.nimm(dateien.filter(OBO.bild.istBild).slice(0, 1));
+        if (id) setzeFigur(figurName(anker.zeilen[anker.zeile]), id);
+        return;
+      }
       haenge(anker, await OBO.bild.nimm(dateien));
     });
     root.addEventListener('click', e => {
       const z = s => e.target.closest(s);
-      const einheit = z('[data-e]'); if (!einheit || !(z('[data-bildplus]') || z('[data-bildnr]'))) return;
+      const einheit = z('[data-e]'); if (!einheit || !(z('[data-bildplus]') || z('[data-bildnr]') || z('[data-figur]'))) return;
       e.stopPropagation(); e.preventDefault();
+      if (z('[data-figur]')) return zeigeFigur(E[+einheit.dataset.e], +z('tr[data-zeile]').dataset.zeile);
       const anker = ankerAus(z('tr[data-zeile]') || einheit);
       if (z('[data-bildplus]')) return void OBO.bild.hinzu().then(ids => haenge(anker, ids));
       const el = z('[data-bildnr]');
@@ -255,7 +310,7 @@
 
     blatt.addEventListener('mousedown', e => {
       danach = null;
-      if (e.target.closest('.sb, .plusbild')) return e.preventDefault();      // der offene Absatz behält den Fokus, bis der Klick ankommt
+      if (e.target.closest('.sb, .plusbild, .fig')) return e.preventDefault();      // der offene Absatz behält den Fokus, bis der Klick ankommt
       const el = e.target.closest('[data-e]');
       if (bearbeiten && ed && el) danach = { a: E[+el.dataset.e].a };
     });
