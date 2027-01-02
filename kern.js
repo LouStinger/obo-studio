@@ -22,7 +22,7 @@ const OBO = (() => {
   o.ohneBilder = t => t.replace(BILD, '');
   o.bildMarke = (id, breite = '') => `![${breite}](bild:${id})`;      // breite in Prozent, nur im Drehbuch
   /* Textfarben, nur im Drehbuch: <rot>Text</rot>. Violett fehlt, das trägt die Rede von selbst. */
-  o.FARBEN = { rot: ['#c62828', 'Rot'], orange: ['#b35900', 'Orange'], gruen: ['#2e7d32', 'Grün'], blau: ['#1565c0', 'Blau'], grau: ['#6b7178', 'Grau'] };
+  o.FARBEN = { violett: ['#5b40b8', 'Violett'], rot: ['#c62828', 'Rot'], orange: ['#b35900', 'Orange'], gruen: ['#2e7d32', 'Grün'], blau: ['#1565c0', 'Blau'], grau: ['#6b7178', 'Grau'] };
   const FN = Object.keys(o.FARBEN).join('|'), FMARKE = new RegExp(`(\\\\)?</?(?:${FN})>`, 'g');
   o.ohneFarben = t => t.replace(FMARKE, (m, geschuetzt) => geschuetzt ? m.slice(1) : '');
   o.mitFarben = h => h.replace(new RegExp(`(?<!\\\\)&lt;(${FN})&gt;(.*?)(?<!\\\\)&lt;/\\1&gt;`, 'g'), (m, f, t) => `<span style="color:${o.FARBEN[f][0]}">${t}</span>`)
